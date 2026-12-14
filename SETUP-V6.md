@@ -47,14 +47,14 @@ This adds the tables and columns from v3–v6 (crew accounts, notifications, pas
 3. Same page: **turn OFF "Allow new users to sign up"** (accounts are still created by an admin in the app).
 4. Authentication → URL Configuration: add your management site address (e.g. `https://manage.medwinmontage.com/**`)
    to Redirect URLs.
-5. SQL Editor → run `supabase/migrations/0013_google_sign_in.sql` (blocks Google self sign-up in the database too).
+5. SQL Editor → run `supabase/migrations/0017_google_sign_in.sql` (management branch `rebrand-remove-mflow`; run 0016 first) (blocks Google self sign-up in the database too).
 6. Vercel/Netlify (management site) → env var `VITE_GOOGLE_SIGNIN=true`, redeploy.
 A person signs in with Google using the **same email** the admin gave their account.
 
 ## 4. Connect the website and the management site
 1. Make one secret: `openssl rand -hex 32` (or any 64 random letters/numbers). Keep it private.
 2. Management Supabase → Database → Extensions: make sure **pg_net** is on (and **pg_cron** if you want automatic retries).
-3. SQL Editor → run `supabase/migrations/0014_website_bridge.sql`, then:
+3. SQL Editor → run `supabase/migrations/0018_website_bridge.sql`, then:
    ```sql
    select public.configure_website_bridge('https://medwinmontage.com', 'PASTE-THE-SECRET-HERE');
    ```
