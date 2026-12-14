@@ -22,7 +22,8 @@ export async function POST(req: NextRequest) {
   const kind = sniffType(buffer);
   if (!kind || !(kind in TYPES)) return NextResponse.json({ error: 'Only JPEG, PNG, WebP or GIF images are allowed' }, { status: 400 });
 
-  const folder = formData?.get('folder') === 'logo' ? 'logo' : 'banners';
+  const requested = formData?.get('folder');
+  const folder = requested === 'logo' ? 'logo' : requested === 'posters' ? 'posters' : 'banners';
   try {
     const url = await savePublicFile(buffer, kind, TYPES[kind], folder);
     return NextResponse.json({ url });

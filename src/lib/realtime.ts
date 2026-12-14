@@ -17,6 +17,7 @@ const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 export const TOPIC_ADMIN = 'mm-admin';
 export const TOPIC_PUBLIC = 'mm-public';
 export const customerTopic = (customerId: string) => `mm-customer-${customerId}`;
+export const crewTopic = (crewAccountId: string) => `mm-crew-${crewAccountId}`;
 
 export async function notify(...topics: (string | null | undefined | false)[]): Promise<void> {
   const list = topics.filter((t): t is string => !!t);

@@ -48,6 +48,12 @@ export default function Footer({ content, about, serviceAreas }: { content: Cont
             </div>
             <p className="text-sm text-muted max-w-[300px]">{about || 'Video editing, videography, photography, AI content, design, websites and digital marketing — from one freelance team.'}</p>
             {serviceAreas && serviceAreas.length > 0 && <p className="text-xs text-muted max-w-[300px] mt-3">Serving {serviceAreas.join(', ')}.</p>}
+            <p className="text-xs text-muted max-w-[300px] mt-2">
+              <a href="/services#thanjavur" className="link-plain underline underline-offset-2">Thanjavur</a> ·{' '}
+              <a href="/services#trichy" className="link-plain underline underline-offset-2">Trichy</a> ·{' '}
+              <a href="/services#coimbatore" className="link-plain underline underline-offset-2">Coimbatore</a> ·{' '}
+              <a href="/services#all-districts" className="link-plain underline underline-offset-2">All districts</a>
+            </p>
             {social.length > 0 && (
               <ul className="flex flex-wrap gap-2 mt-5" aria-label="Social media">
                 {social.map(([icon, name, url]) => (
@@ -98,10 +104,10 @@ export default function Footer({ content, about, serviceAreas }: { content: Cont
           <div>
             <h2 className="font-sans text-sm font-extrabold tracking-normal mb-4">Quick links</h2>
             <ul className="text-sm text-ink-2 flex flex-col gap-3">
-              <li><a href="#about" className="link-plain">About</a></li>
-              <li><a href="#services" className="link-plain">Services</a></li>
-              <li><a href="#portfolio" className="link-plain">Portfolio</a></li>
-              <li><a href="#packages" className="link-plain">Packages</a></li>
+              <li><a href="/#about" className="link-plain">About</a></li>
+              <li><a href="/services" className="link-plain">Services, prices &amp; areas</a></li>
+              <li><a href="/#portfolio" className="link-plain">Portfolio</a></li>
+              <li><a href="/#packages" className="link-plain">Packages</a></li>
               <li><a href="/join-as-crew" className="link-plain">Join as Crew</a></li>
               <li><a href="/account" className="link-plain">My Account</a></li>
             </ul>

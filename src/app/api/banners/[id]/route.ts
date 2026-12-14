@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/session';
 import { bannerSchema, firstError } from '@/lib/validators';
-import { notify, TOPIC_PUBLIC } from '@/lib/realtime';
+import { publicChanged } from '@/lib/siteCache';
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
-export async function PATCH(req: NextRequest, { params }: Ctx) {
+export async function PATCH(req: NextRequest, ctx: Ctx) {
+  const params = await ctx.params;
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const parsed = bannerSchema.safeParse(await req.json().catch(() => null));
@@ -23,16 +24,17 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   if ((data.timerEnabled ?? existing.timerEnabled) && !endAt) return NextResponse.json({ error: 'A timer needs an end date to count down to.' }, { status: 400 });
 
   const banner = await prisma.banner.update({ where: { id: params.id }, data });
-  await notify(TOPIC_PUBLIC);
+  await publicChanged();
   return NextResponse.json(banner);
 }
 
-export async function DELETE(_req: NextRequest, { params }: Ctx) {
+export async function DELETE(_req: NextRequest, ctx: Ctx) {
+  const params = await ctx.params;
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const existing = await prisma.banner.findUnique({ where: { id: params.id } });
   if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   await prisma.banner.delete({ where: { id: params.id } });
-  await notify(TOPIC_PUBLIC);
+  await publicChanged();
   return NextResponse.json({ ok: true });
 }

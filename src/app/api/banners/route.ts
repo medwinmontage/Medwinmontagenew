@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/session';
 import { bannerSchema, firstError } from '@/lib/validators';
 import { bannerState } from '@/lib/links';
-import { notify, TOPIC_PUBLIC } from '@/lib/realtime';
+import { publicChanged } from '@/lib/siteCache';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,6 +25,6 @@ export async function POST(req: NextRequest) {
   const banner = await prisma.banner.create({
     data: { ...rest, imageUrl, linkType: linkType ?? 'none', linkUrl: linkType && linkType !== 'none' ? linkUrl ?? '' : '', order: count },
   });
-  await notify(TOPIC_PUBLIC);
+  await publicChanged();
   return NextResponse.json(banner);
 }

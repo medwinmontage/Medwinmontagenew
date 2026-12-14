@@ -1,5 +1,8 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  // "native" = your own computer; "rhel-openssl-3.0.x" = Vercel's servers. Listing both avoids
+  // "Prisma Client could not locate the Query Engine" after a deploy that reused a cached build.
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
@@ -22,12 +25,14 @@ model Customer {
   name         String
   email        String    @unique
   phone        String    @unique
-  passwordHash String
+  passwordHash String    // "" for accounts made with Google that never set a password
+  googleId     String?   @unique // Google account id ("sub"), set when the customer signs in with Google
   company      String?
   city         String?
   state        String?
   status       String    @default("Active") // Active | Suspended
   lastLogin    DateTime?
+  passwordChangedAt DateTime? // sessions issued before this moment stop working (set when a password is reset)
   createdAt    DateTime  @default(now())
   bookings     Booking[]
   leads        Lead[]
@@ -110,6 +115,7 @@ model Banner {
   name         String    @default("")
   enabled      Boolean   @default(true)
   imageUrl     String    // public URL (Supabase Storage in production, /uploads locally)
+  mobileImageUrl String  @default("") // optional artwork used on phones (up to 639px wide); falls back to imageUrl
   altText      String    @default("")
   linkType     String    @default("none") // none | internal | external
   linkUrl      String    @default("")
@@ -128,6 +134,8 @@ model SiteContent {
   heroHeadline    String
   heroSub         String
   heroStats       Json // [{ value, label }]
+
+  crewRolesInitialized Boolean @default(false) // default crew roles were added once; after that the admin owns the list
 
   whoHeadline     String  @default("Meet Medwin Levay E — Founder, Medwin Montage.")
   whoText         String  @default("")
@@ -276,11 +284,74 @@ model CrewApplication {
   previousWorkUrl      String?
   status               String   @default("New") // New | Reviewing | Shortlisted | Rejected | Hired
   adminNotes           String?
+  // The crew account that sent this application. Always taken from the login
+  // session, never from the form. Unique, so one account sends one application.
+  // Null on applications that were sent before crew accounts existed.
+  crewAccountId        String?      @unique
+  crewAccount          CrewAccount? @relation(fields: [crewAccountId], references: [id], onDelete: SetNull)
   createdAt            DateTime @default(now())
   updatedAt            DateTime @default(now()) @updatedAt
 
   @@index([status])
   @@index([createdAt])
+}
+
+// Crew log in / register to send an application and to receive notifications.
+// A separate table from Customer on purpose: a crew member is not a customer,
+// and the two sessions use different cookies and different signing secrets.
+model CrewAccount {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  phone        String   @unique
+  passwordHash String   // "" for accounts made with Google that never set a password
+  googleId     String?  @unique // Google account id ("sub"), set when the crew member signs in with Google
+  lastLogin    DateTime?
+  passwordChangedAt DateTime?
+  createdAt    DateTime @default(now())
+  applications CrewApplication[]
+}
+
+// In-app notifications for the three audiences. The text lives here and is only
+// ever read through session-checked routes (/api/notifications); the realtime
+// channel carries a content-free "something changed" ping, never this text.
+//   recipientKind: admin | customer | crew
+//   recipientId:   "admin" (the shared admin inbox) | Customer.id | CrewAccount.id
+// actor* records who sent it when a customer or crew member wrote to the admin,
+// so the admin can reply to the right person.
+model Notification {
+  id            String    @id @default(cuid())
+  recipientKind String
+  recipientId   String
+  title         String
+  body          String    @default("")
+  link          String    @default("")
+  actorKind     String?
+  actorId       String?
+  actorName     String?
+  readAt        DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([recipientKind, recipientId, createdAt])
+  @@index([recipientKind, recipientId, readAt])
+}
+
+// Videos shown in the "Showreel" section. They autoplay muted and looped (the only
+// kind of autoplay browsers allow) and pause when scrolled out of view.
+//   source: upload  -> a file stored by this site (Supabase Storage / local disk)
+//           youtube -> a YouTube link          vimeo -> a Vimeo link
+//           url     -> a direct https link to an .mp4 / .webm file
+model Video {
+  id        String   @id @default(cuid())
+  title     String
+  caption   String   @default("")
+  source    String   @default("upload")
+  url       String
+  posterUrl String   @default("")
+  enabled   Boolean  @default(true)
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
 }
 
 // Singleton row (id = "singleton") edited from Admin → SEO Settings.
@@ -335,4 +406,60 @@ model NewsletterSubscriber {
   id        String   @id @default(cuid())
   email     String   @unique
   createdAt DateTime @default(now())
+}
+
+// One-time codes for "forgot password" (customers and crew). Only a keyed hash of the 6-digit code is stored, never the code.
+model PasswordReset {
+  id        String    @id @default(cuid())
+  kind      String    // customer | crew
+  accountId String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int       @default(0)
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([kind, accountId, createdAt])
+}
+
+// Roles people can apply for on "Join as Crew". Managed in Admin → Crew Roles.
+model CrewRole {
+  id      String  @id @default(cuid())
+  name    String
+  enabled Boolean @default(true)
+  order   Int     @default(0)
+}
+
+// Browser push subscriptions: one row per browser per signed-in account (admin / customer / crew).
+model PushSubscription {
+  id        String   @id @default(cuid())
+  kind      String   // admin | customer | crew
+  accountId String   // "admin" for the admin inbox
+  endpoint  String
+  p256dh    String
+  auth      String
+  userAgent String   @default("")
+  createdAt DateTime @default(now())
+
+  @@unique([endpoint, kind])
+  @@index([kind, accountId])
+}
+
+// Messages between this website and the Medwin Montage management site (see src/lib/bridge.ts).
+//   direction "out": a booking / request / quote / crew application sent to the management Website Inbox.
+//                    doneAt is set once the management site has stored it; until then it is retried.
+//   direction "in":  a status update from the management site; id is the management event id, so an
+//                    update that arrives twice is only applied once.
+model BridgeEvent {
+  id        String    @id @default(cuid())
+  direction String
+  kind      String    // booking | service_request | quote | crew_application
+  ref       String
+  payload   Json
+  attempts  Int       @default(0)
+  lastError String?
+  doneAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([direction, doneAt])
 }

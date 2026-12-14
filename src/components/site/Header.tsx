@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useModals } from './ModalContext';
 import ThemeToggle from './ThemeToggle';
 import Icon from './Icon';
+import SiteBell from '@/components/notify/SiteBell';
 import { BRAND_NAME, BRAND_TAGLINE, BRAND_MARK } from '@/lib/brand';
 
 const NAV = [
@@ -86,6 +87,7 @@ export default function Header({ showOffer, offerLive, logoUrl }: { showOffer: b
                 {offerLive && <span aria-hidden className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-accent shadow-[0_0_8px_rgb(var(--accent-rgb))]" />}
               </button>
             )}
+            <SiteBell />
             <ThemeToggle className="hidden xl:inline-flex" />
             <button type="button" onClick={openAccount} aria-label="My account" title="My account" className="icon-btn hidden xl:inline-flex">
               <Icon name="user" />

@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { getAdminSession } from '@/lib/session';
 import LiveRefresh from '@/components/ui/LiveRefresh';
 import Sidebar from '@/components/admin/Sidebar';
+import NotifyGate from '@/components/notify/NotifyGate';
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getAdminSession();
@@ -20,6 +21,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">{children}</main>
       {/* New bookings, quotes, applications and reviews appear without a manual reload. */}
       <LiveRefresh topic="mm-admin" />
+      <NotifyGate kinds={['admin']} who={session.username} promptOnLoad={false} />
     </div>
   );
 }

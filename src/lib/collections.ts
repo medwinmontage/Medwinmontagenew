@@ -24,8 +24,8 @@ export const COLLECTIONS = {
       { key: 'title', label: 'Project title', type: 'text' },
       { key: 'client', label: 'Client name', type: 'text' },
       { key: 'completedAt', label: 'Completion date', type: 'text' },
-      { key: 'videoUrl', label: 'YouTube/Vimeo link', type: 'text' },
-      { key: 'thumbnailUrl', label: 'Thumbnail image URL', type: 'text' },
+      { key: 'videoUrl', label: 'Video — upload from your device (MP4, WebM or MOV). It starts by itself, muted and looping, when visitors scroll to Selected Work.', type: 'video', uploadOnly: true },
+      { key: 'thumbnailUrl', label: 'Thumbnail image (shown until the video starts)', type: 'image' },
     ],
   },
   packages: {
@@ -63,6 +63,12 @@ export const COLLECTIONS = {
     label: 'Event Types',
     titleField: 'name',
     fields: [{ key: 'name', label: 'Event type name', type: 'text' }],
+  },
+  crewRoles: {
+    model: 'crewRole' as const,
+    label: 'Crew Roles',
+    titleField: 'name',
+    fields: [{ key: 'name', label: 'Role name (shown in the Join as Crew form)', type: 'text' }],
   },
 } as const;
 

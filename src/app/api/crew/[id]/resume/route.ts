@@ -11,7 +11,8 @@ const TYPES: Record<string, string> = {
 };
 
 // Admin only. Resumes live in private storage; this is the single way to open one.
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+  const params = await ctx.params;
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const app = await prisma.crewApplication.findUnique({ where: { id: params.id } });

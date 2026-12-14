@@ -18,11 +18,14 @@ begin
 end $$;
 
 -- 2) Storage buckets.
---    public-media  : banner images and the logo (anyone can view; only the server can upload)
+--    public-media  : banner images, the logo, video posters and VIDEOS (anyone can view). Images are
+--                    uploaded by the server (and capped at 4 MB there); videos are uploaded by the admin's
+--                    browser straight to Storage with a one-time signed link made by the server.
+--                    The bucket cap below (50 MB) is Supabase's per-file maximum on the free plan.
 --    private-files : resumes (nobody can view; the server hands admins a 60-second signed link)
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values
-  ('public-media', 'public-media', true, 4194304, array['image/png', 'image/jpeg', 'image/webp', 'image/gif']),
+  ('public-media', 'public-media', true, 52428800, array['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'video/mp4', 'video/webm', 'video/quicktime']),
   ('private-files', 'private-files', false, 5242880, array['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
 on conflict (id) do update
   set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;

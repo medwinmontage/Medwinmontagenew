@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma';
+import { getHomeData } from '@/lib/publicData';
 import { ModalProvider } from '@/components/site/ModalContext';
 import Header from '@/components/site/Header';
 import Hero from '@/components/site/Hero';
@@ -13,10 +13,12 @@ import Footer from '@/components/site/Footer';
 import OfferModal from '@/components/site/OfferModal';
 import BannerCarousel from '@/components/site/BannerCarousel';
 import CrewSection from '@/components/site/CrewSection';
+import Showreel from '@/components/site/Showreel';
 import JsonLd from '@/components/site/JsonLd';
 import LiveRefresh from '@/components/ui/LiveRefresh';
 import type { Metadata } from 'next';
-import { getSeo, pageMetadata, homeJsonLd, locationLabel } from '@/lib/seo';
+import { getSeo, pageMetadata, homeJsonLd, locationLabel, videosJsonLd } from '@/lib/seo';
+import { parseVideoUrl } from '@/lib/media';
 import { bannerState } from '@/lib/links';
 import BookingModal from '@/components/site/BookingModal';
 import WizardModal from '@/components/site/WizardModal';
@@ -32,38 +34,35 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const [content, services, portfolio, packages, testimonials, faqs, eventTypes, offer, allBanners, reviews, seo] = await Promise.all([
-    prisma.siteContent.findUnique({ where: { id: 'singleton' } }),
-    prisma.service.findMany({ where: { enabled: true }, orderBy: { order: 'asc' } }),
-    prisma.portfolioItem.findMany({ where: { enabled: true }, orderBy: { order: 'asc' } }),
-    prisma.package.findMany({ where: { enabled: true }, orderBy: { order: 'asc' } }),
-    prisma.testimonial.findMany({ where: { enabled: true }, orderBy: { order: 'asc' } }),
-    prisma.faq.findMany({ where: { enabled: true }, orderBy: { order: 'asc' } }),
-    prisma.eventType.findMany({ where: { enabled: true }, orderBy: { order: 'asc' } }),
-    prisma.offer.findFirst(),
-    prisma.banner.findMany({ where: { enabled: true }, orderBy: { order: 'asc' } }),
-    // Customer reviews an admin approved, where the customer agreed to public display.
-    prisma.feedback.findMany({ where: { status: 'Approved', allowPublic: true }, orderBy: { createdAt: 'desc' }, include: { customer: { select: { name: true } } } }),
-    getSeo(),
-  ]);
-
-  if (!content) {
-    return <div className="p-12 text-center text-muted">Run `npm run db:seed` to populate initial content.</div>;
+  // One cached read for everything on the page (see lib/publicData.ts); the section-by-section fallback lives there too.
+  const [home, seo] = await Promise.all([getHomeData(), getSeo()]);
+  if (!home.data) {
+    const dbDown = home.dbDown;
+    return (
+      <main className="min-h-screen flex items-center justify-center text-center px-6">
+        <div role="status" className="max-w-md">
+          <h1 className="font-display font-extrabold text-2xl sm:text-3xl mb-3">{dbDown ? 'We’ll be right back.' : 'Almost ready.'}</h1>
+          <p className="text-muted mb-4">{dbDown ? 'The site could not load its content just now. Please refresh in a minute.' : 'The site content has not been set up yet.'}</p>
+          <p className="text-xs text-muted">Site owner: open <a className="underline" href="/api/health">/api/health</a> to see exactly what is missing.</p>
+        </div>
+      </main>
+    );
   }
+  const { content, services, portfolio, packages, testimonials, faqs, eventTypes, offer, banners: allBanners, reviews, videos } = home.data;
 
   const stats = (content.heroStats as { value: string; label: string }[]) || [];
 
   // The offer is never shown on page load. The header only gets a small gift
   // button (when there is something to show) that opens it on request.
-  const offerLive = !!offer?.enabled && offer.endAt.getTime() > Date.now();
+  const offerLive = !!offer?.enabled && new Date(offer.endAt).getTime() > Date.now();
   const showOffer = offerLive || content.bookOfferEnabled;
 
   // Banners: expired ones are dropped here; upcoming ones are sent so they can
   // appear at their start time without a reload (the carousel re-checks the clock).
   const banners = allBanners.filter((b) => bannerState(b) !== 'EXPIRED').map((b) => ({
-    id: b.id, name: b.name, imageUrl: b.imageUrl, altText: b.altText, linkType: b.linkType, linkUrl: b.linkUrl,
+    id: b.id, name: b.name, imageUrl: b.imageUrl, mobileImageUrl: b.mobileImageUrl || '', altText: b.altText, linkType: b.linkType, linkUrl: b.linkUrl,
     enabled: b.enabled, timerEnabled: b.timerEnabled,
-    startAt: b.startAt ? b.startAt.toISOString() : null, endAt: b.endAt ? b.endAt.toISOString() : null,
+    startAt: b.startAt ? new Date(b.startAt).toISOString() : null, endAt: b.endAt ? new Date(b.endAt).toISOString() : null,
   }));
 
   const allReviews = [
@@ -100,6 +99,7 @@ export default async function HomePage() {
         <About />
         <ServicesGrid services={services} areaLine={areaLine} />
         <PortfolioGrid items={portfolio} />
+        <Showreel videos={videos.map((v) => ({ id: v.id, title: v.title, caption: v.caption, source: v.source, url: v.url, posterUrl: v.posterUrl }))} />
         <PackagesGrid packages={packages} />
         <Faq items={faqs} />
         <CrewSection />
@@ -111,16 +111,20 @@ export default async function HomePage() {
       <QuoteModal />
       <AccountModal />
       <OfferModal
-        offer={offer ? { enabled: offer.enabled, text: offer.text, url: offer.url, endAt: offer.endAt.toISOString() } : null}
+        offer={offer ? { enabled: offer.enabled, text: offer.text, url: offer.url, endAt: new Date(offer.endAt).toISOString() } : null}
         bookOfferEnabled={content.bookOfferEnabled}
       />
       <JsonLd
-        data={homeJsonLd(seo, {
+        data={[...homeJsonLd(seo, {
           phone: content.contactPhone, email: content.contactEmail, address: content.contactAddress, sameAs: social,
           logo: content.logoUrl || '/icon.png',
           services: services.map((s) => ({ title: s.title, desc: s.desc })),
           faqs: faqs.map((f) => ({ question: f.question, answer: f.answer })),
-        })}
+        }),
+        // Uploaded showreel videos (with a cover image) can show up in Google's video results.
+        ...videosJsonLd(seo, videos
+          .filter((v) => parseVideoUrl(v.url)?.kind === 'file' && v.posterUrl)
+          .map((v) => ({ name: v.title, description: v.caption || undefined, contentUrl: v.url, thumbnailUrl: v.posterUrl, uploadDate: v.createdAt })))]}
       />
       {/* Re-renders this page when an admin changes banners, content, SEO or reviews. */}
       <LiveRefresh topic="mm-public" pollMs={60000} />

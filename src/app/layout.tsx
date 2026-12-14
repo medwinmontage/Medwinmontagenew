@@ -3,8 +3,9 @@ import { Bricolage_Grotesque, Manrope } from 'next/font/google';
 import { getSeo, baseMetadata } from '@/lib/seo';
 import './globals.css';
 
-const display = Bricolage_Grotesque({ subsets: ['latin'], weight: ['600', '700', '800'], variable: '--font-display', display: 'swap' });
-const body = Manrope({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-body', display: 'swap' });
+const display = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-display', display: 'swap' });
+// Variable fonts: one small file per family covers every weight (instead of 3 + 5 separate files).
+const body = Manrope({ subsets: ['latin'], variable: '--font-body', display: 'swap' });
 
 // Site-wide defaults come from Admin → SEO Settings (falls back to built-in
 // values if the database can't be reached, e.g. while building).

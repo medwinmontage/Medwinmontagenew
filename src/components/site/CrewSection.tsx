@@ -14,7 +14,7 @@ export default function CrewSection() {
               <div>
                 <h2 className="font-display font-extrabold text-3xl sm:text-4xl md:text-[2.75rem] mb-4">Join as Crew in Medwin Montage</h2>
                 <p className="text-[#C6C6C6] text-base md:text-[17px] leading-relaxed max-w-[52ch] mb-7">
-                  We work with freelancers on shoots, edits, design, websites and campaigns. Freshers are welcome — tell us what you do and show us something you have made.
+                  We work with freelancers on shoots, edits, design, websites and campaigns. Freshers are welcome — create a free crew account, tell us what you do and show us something you have made. We will update you right on the site.
                 </p>
                 <a href="/join-as-crew" className="btn btn-primary btn-cta btn-lg">Apply to Join Our Crew <Icon name="arrow-right" /></a>
               </div>

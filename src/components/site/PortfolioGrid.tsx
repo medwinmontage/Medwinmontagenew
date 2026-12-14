@@ -2,6 +2,9 @@
 import { useState } from 'react';
 import Icon from './Icon';
 import Reveal from '@/components/ui/Reveal';
+import AutoVideo from './AutoVideo';
+import { parseVideoUrl } from '@/lib/media';
+import { isSafeExternalUrl } from '@/lib/links';
 
 type Item = { id: string; category: string; tag: string; title: string; client?: string | null; completedAt?: string | null; videoUrl?: string | null; thumbnailUrl?: string | null };
 
@@ -35,19 +38,24 @@ export default function PortfolioGrid({ items }: { items: Item[] }) {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {visible.map((p, i) => {
+            // Only http(s) links (or a file uploaded here) become a link; anything else, e.g. javascript:, is ignored.
+            const videoHref = p.videoUrl && (isSafeExternalUrl(p.videoUrl) || p.videoUrl.startsWith('/uploads/')) ? p.videoUrl : null;
+            const playable = parseVideoUrl(videoHref); // YouTube / Vimeo / direct .mp4 → shows a muted, looping preview
             const card = (
               <div className="group card card-hover relative aspect-[16/11] sm:aspect-[4/5] overflow-hidden">
-                {p.thumbnailUrl ? (
-                  <img src={p.thumbnailUrl} alt="" loading="lazy" className="img-zoom absolute inset-0 w-full h-full object-cover" />
+                {playable ? (
+                  <AutoVideo video={playable} poster={p.thumbnailUrl || undefined} title={p.title} cover controls={false} ignoreReducedMotion className="absolute inset-0" />
+                ) : p.thumbnailUrl ? (
+                  <img src={p.thumbnailUrl} alt="" loading="lazy" decoding="async" sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" className="img-zoom absolute inset-0 w-full h-full object-cover" />
                 ) : (
                   <div className="img-zoom absolute inset-0" style={{ background: BACKDROPS[i % BACKDROPS.length] }} />
                 )}
-                {p.videoUrl && (
+                {videoHref && (
                   <span className="absolute top-4 right-4 w-10 h-10 rounded-full bg-black/55 border border-white/20 text-white flex items-center justify-center transition-all duration-300 group-hover:bg-accent group-hover:text-on-accent group-hover:border-accent group-hover:shadow-glow-md">
                     <Icon name="play" className="w-4 h-4 translate-x-px" />
                   </span>
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent flex flex-col justify-end p-5">
+                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent flex flex-col justify-end p-5 pointer-events-none">
                   <span className="text-xs font-bold text-[#FFB347] mb-1.5">{p.tag}</span>
                   <h3 className="font-display font-bold text-white text-xl">{p.title}</h3>
                   {p.client && <span className="text-xs text-[#C6C6C6] mt-1.5">{p.client}{p.completedAt ? `, ${p.completedAt}` : ''}</span>}
@@ -56,8 +64,8 @@ export default function PortfolioGrid({ items }: { items: Item[] }) {
             );
             return (
               <Reveal key={p.id} delay={(i % 3) * 80}>
-                {p.videoUrl ? (
-                  <a href={p.videoUrl} target="_blank" rel="noopener noreferrer" className="block rounded-2xl" aria-label={`${p.title} — watch video (opens in a new tab)`}>{card}</a>
+                {videoHref ? (
+                  <a href={videoHref} target="_blank" rel="noopener noreferrer" className="block rounded-2xl" aria-label={`${p.title} — watch video (opens in a new tab)`}>{card}</a>
                 ) : card}
               </Reveal>
             );

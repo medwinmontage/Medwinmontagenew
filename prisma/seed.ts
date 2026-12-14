@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import { DEFAULT_CREW_ROLES } from '../src/lib/crewRoleDefaults';
 
 const prisma = new PrismaClient();
 
@@ -92,6 +93,12 @@ async function main() {
     await prisma.eventType.createMany({ data: names.map((name, order) => ({ name, order })) });
   }
 
+  // --- Crew roles (editable in Admin → Crew Roles) ---
+  if ((await prisma.crewRole.count()) === 0) {
+    await prisma.crewRole.createMany({ data: DEFAULT_CREW_ROLES.map((name, order) => ({ name, order })) });
+    await prisma.siteContent.updateMany({ where: { id: 'singleton' }, data: { crewRolesInitialized: true } });
+  }
+
   // --- Offer ---
   if ((await prisma.offer.count()) === 0) {
     await prisma.offer.create({
@@ -109,6 +116,7 @@ async function main() {
     await prisma.siteContent.create({
       data: {
         id: 'singleton',
+        crewRolesInitialized: true,
         heroEyebrow: 'Video Editing · Videography · AI Content · Digital Marketing',
         heroHeadline: 'We Create Powerful Videos That Grow Your Brand.',
         heroSub: 'Professional video editing, videography, AI content creation and digital marketing for businesses, creators and brands — one team, start to finish.',
