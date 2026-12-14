@@ -4,8 +4,9 @@ import { verifyPassword } from '@/lib/auth';
 import { setCustomerSession } from '@/lib/session';
 import { customerLoginSchema } from '@/lib/validators';
 import { rateLimit, clientKey } from '@/lib/rateLimit';
+import { guarded } from '@/lib/apiGuard';
 
-export async function POST(req: NextRequest) {
+export const POST = guarded('customer-login', async (req: NextRequest) => {
   const limited = rateLimit(`customer-login:${clientKey(req)}`, 10, 10 * 60 * 1000);
   if (!limited.ok) return NextResponse.json({ error: 'Too many login attempts — please try again later.' }, { status: 429 });
 
@@ -16,12 +17,16 @@ export async function POST(req: NextRequest) {
   }
   const { identifier, password } = parsed.data;
 
-  const customer = await prisma.customer.findFirst({ where: { OR: [{ email: identifier }, { phone: identifier }] } });
+  const customer = await prisma.customer.findFirst({ where: { OR: [{ email: identifier }, { email: identifier.toLowerCase() }, { phone: identifier }] } });
   if (!customer) {
     return NextResponse.json({ error: 'Incorrect email/phone or password.' }, { status: 401 });
   }
   if (customer.status === 'Suspended') {
     return NextResponse.json({ error: 'This account has been suspended. Please contact us.' }, { status: 403 });
+  }
+  if (!customer.passwordHash) {
+    // Made with "Continue with Google" and no password set yet.
+    return NextResponse.json({ error: 'This account uses Google sign-in. Press "Continue with Google", or use "Forgot password" to set a password.', code: 'google_only' }, { status: 401 });
   }
   const ok = await verifyPassword(password, customer.passwordHash);
   if (!ok) {
@@ -31,4 +36,4 @@ export async function POST(req: NextRequest) {
   await prisma.customer.update({ where: { id: customer.id }, data: { lastLogin: new Date() } });
   await setCustomerSession({ sub: customer.id, name: customer.name, email: customer.email });
   return NextResponse.json({ ok: true, id: customer.id, name: customer.name });
-}
+});

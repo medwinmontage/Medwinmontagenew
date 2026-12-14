@@ -1,11 +1,14 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { detachPush } from '@/lib/pushClient';
 import { useRouter } from 'next/navigation';
 import Icon from './Icon';
 import { Field, FormError } from '@/components/ui/Field';
 import StatusTimeline, { StatusBadge } from '@/components/ui/StatusTimeline';
 import { useLiveUpdates } from '@/components/ui/LiveRefresh';
 import { STATUS_HELP, WorkStatus } from '@/lib/status';
+import NotificationsPanel from '@/components/notify/NotificationsPanel';
+import MessageAdminCard from '@/components/notify/MessageAdminCard';
 
 type Profile = { name: string; email: string; phone: string; company: string; city: string; state: string; status: string; createdAt: string };
 type Work = {
@@ -20,7 +23,7 @@ type Data = { profile: Profile; bookings: Work[]; services: Work[]; quotes: Quot
 
 const TABS = [
   ['dashboard', 'Dashboard', 'grid'], ['profile', 'Profile', 'user'], ['bookings', 'Bookings', 'calendar'],
-  ['services', 'Service History', 'layers'], ['quotes', 'Quote Requests', 'receipt'], ['activity', 'Activity', 'clock'], ['feedback', 'Feedback', 'star'],
+  ['services', 'Service History', 'layers'], ['quotes', 'Quote Requests', 'receipt'], ['activity', 'Activity', 'clock'], ['notifications', 'Notifications', 'bell'], ['feedback', 'Feedback', 'star'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
@@ -158,7 +161,9 @@ export default function CustomerPortal({ customerId }: { customerId: string }) {
   }
 
   async function logout() {
+    await detachPush('customer');
     await fetch('/api/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'customer' }) });
+    window.dispatchEvent(new Event('mm-auth'));
     router.push('/'); router.refresh();
   }
 
@@ -324,6 +329,14 @@ export default function CustomerPortal({ customerId }: { customerId: string }) {
               <div>
                 <h1 className="font-display font-extrabold text-3xl mb-6">My Activity</h1>
                 <ActivityList items={derived.activity} />
+              </div>
+            )}
+
+            {tab === 'notifications' && (
+              <div className="max-w-2xl flex flex-col gap-6">
+                <h1 className="font-display font-extrabold text-3xl">Notifications</h1>
+                <NotificationsPanel kind="customer" topic={`mm-customer-${customerId}`} />
+                <MessageAdminCard kind="customer" />
               </div>
             )}
 

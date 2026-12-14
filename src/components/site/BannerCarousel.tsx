@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { bannerState, isSafeExternalUrl, isSafeInternalPath } from '@/lib/links';
 
 type Banner = {
-  id: string; name: string; imageUrl: string; altText: string; linkType: string; linkUrl: string;
+  id: string; name: string; imageUrl: string; mobileImageUrl?: string; altText: string; linkType: string; linkUrl: string;
   enabled: boolean; startAt: string | null; endAt: string | null; timerEnabled: boolean;
 };
 
@@ -57,14 +57,31 @@ export default function BannerCarousel({ banners }: { banners: Banner[] }) {
   if (live.length === 0) return null;
   const index = i % live.length;
   const b = live[index];
-  const img = <img key={b.id} src={b.imageUrl} alt={b.altText || b.name || 'Medwin Montage banner'} className="w-full h-full object-cover swap-in" />;
+  const alt = b.altText || b.name || 'Medwin Montage banner';
+  // Phones use the optional phone artwork (screens under 640px); everyone else the main image.
+  const pic = (cls: string, a: string) => (
+    <picture>
+      {b.mobileImageUrl && <source media="(max-width: 639px)" srcSet={b.mobileImageUrl} />}
+      <img src={b.imageUrl} alt={a} decoding="async" fetchPriority={a ? 'high' : 'low'} draggable={false} className={cls} />
+    </picture>
+  );
+  // The WHOLE image is always visible (object-contain): nothing is cropped on any screen shape.
+  // The frame behind it is the same picture, enlarged and blurred, so a banner whose shape
+  // differs from the frame has soft colour at its sides instead of empty bars.
+  const img = (
+    <div key={b.id} className="relative w-full h-full swap-in">
+      <div aria-hidden className="absolute inset-0 overflow-hidden [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:scale-125 [&_img]:blur-2xl [&_img]:opacity-70">{pic('', '')}</div>
+      <div className="absolute inset-0 [&_img]:w-full [&_img]:h-full [&_img]:object-contain">{pic('', alt)}</div>
+    </div>
+  );
+  const hasPhoneArt = live.some((x) => x.mobileImageUrl);
   const external = b.linkType !== 'internal';
   const href = b.linkUrl && (external ? isSafeExternalUrl(b.linkUrl) : isSafeInternalPath(b.linkUrl)) ? b.linkUrl : null;
 
   return (
     <section aria-label="Announcements" className="container-x pb-14 md:pb-20">
       <div
-        className="relative overflow-hidden rounded-2xl border border-line bg-paper-2 shadow-lift aspect-[16/9] sm:aspect-[21/9]"
+        className={`relative overflow-hidden rounded-2xl border border-line bg-paper-2 shadow-lift max-h-[80svh] ${hasPhoneArt ? 'aspect-[4/5]' : 'aspect-[16/10]'} sm:aspect-[21/9]`}
         onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
       >
         {href ? (

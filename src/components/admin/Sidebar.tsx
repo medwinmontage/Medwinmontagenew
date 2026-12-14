@@ -1,10 +1,12 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { detachPush } from '@/lib/pushClient';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import Icon from '@/components/site/Icon';
 import ThemeToggle from '@/components/site/ThemeToggle';
 import { BRAND_MARK } from '@/lib/brand';
+import NotificationBell from '@/components/notify/NotificationBell';
 
 const NAV = [
   ['/admin', 'Dashboard', 'grid'],
@@ -15,13 +17,16 @@ const NAV = [
   ['/admin/testimonials', 'Testimonials', 'chat'],
   ['/admin/faqs', 'FAQ', 'help'],
   ['/admin/eventTypes', 'Event Types', 'ticket'],
+  ['/admin/notifications', 'Notifications', 'bell'],
   ['/admin/bookings', 'Bookings', 'calendar'],
   ['/admin/leads', 'Leads / Service Requests', 'pen'],
   ['/admin/quotes', 'Quotes', 'receipt'],
   ['/admin/customers', 'Customers', 'users'],
   ['/admin/banners', 'Banners', 'image'],
+  ['/admin/videos', 'Videos', 'video'],
   ['/admin/seo', 'SEO Settings', 'chart'],
   ['/admin/crew', 'Crew Applications', 'badge'],
+  ['/admin/crewRoles', 'Crew Roles', 'users'],
   ['/admin/feedback', 'Reviews / Feedback', 'star'],
   ['/admin/settings', 'Site Settings', 'edit'],
 ] as const;
@@ -35,6 +40,7 @@ export default function Sidebar({ username }: { username: string }) {
   useEffect(() => { setOpen(false); }, [pathname]);
 
   async function logout() {
+    await detachPush('admin');
     await fetch('/api/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'admin' }) });
     router.push('/admin/login');
     router.refresh();
@@ -48,6 +54,7 @@ export default function Sidebar({ username }: { username: string }) {
           <b className="font-display font-extrabold text-[15px] tracking-tight">Admin Panel</b>
         </div>
         <div className="flex items-center gap-2">
+          <NotificationBell kind="admin" topic="mm-admin" seeAllHref="/admin/notifications" className="!w-9 !h-9" />
           <ThemeToggle className="!w-9 !h-9" />
           <button
             type="button"

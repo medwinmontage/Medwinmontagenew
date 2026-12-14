@@ -8,7 +8,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   const base = siteBase(seo);
   if (!seo.robotsIndex) return { rules: [{ userAgent: '*', disallow: '/' }] };
   return {
-    rules: [{ userAgent: '*', allow: '/', disallow: ['/admin', '/api', '/account'] }],
+    rules: [{ userAgent: '*', allow: '/', disallow: ['/admin', '/api', '/account', '/crew', '/auth'] }],
     ...(seo.sitemapEnabled ? { sitemap: `${base}/sitemap.xml` } : {}),
     host: base,
   };

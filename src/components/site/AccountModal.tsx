@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { detachPush } from '@/lib/pushClient';
 import { useModals } from './ModalContext';
 import Modal from '@/components/ui/Modal';
 import AuthForms, { Me } from './AuthForms';
@@ -19,8 +20,10 @@ export default function AccountModal() {
   }, [state.account]);
 
   async function logout() {
+    await detachPush('customer');
     await fetch('/api/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'customer' }) });
     setMe(null);
+    window.dispatchEvent(new Event('mm-auth'));
   }
 
   return (

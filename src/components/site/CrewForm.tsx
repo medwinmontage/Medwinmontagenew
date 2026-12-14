@@ -1,7 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
 import { Field, FormError, SuccessMark } from '@/components/ui/Field';
-import { CREW_ROLES } from '@/lib/validators';
 
 const MAX_RESUME = 5 * 1024 * 1024;
 const RESUME_EXT = /\.(pdf|doc|docx)$/i;
@@ -30,8 +29,8 @@ function Choice<T extends string>({ legend, name, options, value, onChange }: { 
   );
 }
 
-export default function CrewForm() {
-  const [v, setV] = useState<Values>(EMPTY);
+export default function CrewForm({ name, phone, roles }: { name: string; phone: string; roles: string[] }) {
+  const [v, setV] = useState<Values>({ ...EMPTY, fullName: name, phone });
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -41,8 +40,6 @@ export default function CrewForm() {
 
   // Same rules as the server (src/lib/validators.ts) — the server is the one that counts.
   function check(): string {
-    if (v.fullName.trim().length < 2) return 'Please enter your full name.';
-    if (!/^\+?[0-9][0-9\s\-()]{6,17}$/.test(v.phone.trim())) return 'Please enter a valid phone number.';
     const age = Number(v.age);
     if (!v.age || !Number.isInteger(age) || age < 16 || age > 70) return 'Please enter your age (16 to 70).';
     if (!v.role) return 'Please choose a role.';
@@ -64,7 +61,8 @@ export default function CrewForm() {
     if (problem) { setError(problem); return; }
     setError(''); setLoading(true);
     const body = new FormData();
-    Object.entries(v).forEach(([k, value]) => body.append(k, value));
+    // Name and phone are not sent: the server takes them from the signed-in crew account.
+    Object.entries(v).forEach(([k, value]) => { if (k !== 'fullName' && k !== 'phone') body.append(k, value); });
     if (file) body.append('resume', file);
     try {
       const res = await fetch('/api/crew', { method: 'POST', body });
@@ -86,7 +84,10 @@ export default function CrewForm() {
         <h2 className="font-display font-extrabold text-2xl sm:text-3xl mb-3">Application sent</h2>
         <p className="text-muted mb-5">Thank you, {v.fullName.trim()}. We will call you on {v.phone.trim()} if there is a fit.</p>
         <span className="badge badge-neutral">Reference: {doneRef}</span>
-        <div className="mt-8"><a href="/" className="btn btn-secondary">Back to the home page</a></div>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <a href="/crew" className="btn btn-primary">Open my crew dashboard</a>
+          <a href="/" className="btn btn-secondary">Back to the home page</a>
+        </div>
       </div>
     );
   }
@@ -94,13 +95,13 @@ export default function CrewForm() {
   return (
     <form noValidate onSubmit={submit} className="card p-5 sm:p-8 flex flex-col gap-6">
       <div className="grid sm:grid-cols-2 gap-5">
-        <Field label="Full Name *"><input className="input" autoComplete="name" value={v.fullName} onChange={(e) => set('fullName', e.target.value)} /></Field>
-        <Field label="Phone Number *"><input type="tel" inputMode="tel" className="input" autoComplete="tel" value={v.phone} onChange={(e) => set('phone', e.target.value)} /></Field>
+        <Field label="Full Name" hint="From your crew account."><input className="input" autoComplete="name" value={v.fullName} readOnly aria-readonly="true" /></Field>
+        <Field label="Phone Number" hint="From your crew account."><input type="tel" className="input" autoComplete="tel" value={v.phone} readOnly aria-readonly="true" /></Field>
         <Field label="Age *"><input type="number" inputMode="numeric" min={16} max={70} className="input" value={v.age} onChange={(e) => set('age', e.target.value)} /></Field>
         <Field label="Role *">
           <select className="input" value={v.role} onChange={(e) => set('role', e.target.value)}>
-            <option value="">Select a role</option>
-            {CREW_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+            <option value="">{roles.length ? 'Select a role' : 'No roles are open right now'}</option>
+            {roles.map((r) => <option key={r} value={r}>{r}</option>)}
           </select>
         </Field>
       </div>

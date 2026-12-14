@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/session';
 import { offerSchema, firstError } from '@/lib/validators';
-import { notify, TOPIC_PUBLIC } from '@/lib/realtime';
+import { publicChanged } from '@/lib/siteCache';
 
 // Without this, Next.js bakes the GET response into the build (stale data) and
 // the production server answers PUT with 405, so admin saves fail.
@@ -24,6 +24,6 @@ export async function PUT(req: NextRequest) {
   const offer = existing
     ? await prisma.offer.update({ where: { id: existing.id }, data })
     : await prisma.offer.create({ data: { enabled: data.enabled ?? true, text: data.text!, url: data.url ?? '', endAt: data.endAt! } });
-  await notify(TOPIC_PUBLIC);
+  await publicChanged();
   return NextResponse.json(offer);
 }

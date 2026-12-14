@@ -1,5 +1,6 @@
 import ThemeToggle from './ThemeToggle';
 import Icon from './Icon';
+import SiteBell from '@/components/notify/SiteBell';
 import { BRAND_NAME, BRAND_TAGLINE, BRAND_MARK } from '@/lib/brand';
 
 /** Compact top bar for pages other than the home page (crew form, customer portal). */
@@ -16,6 +17,7 @@ export default function SiteBar({ logoUrl, children }: { logoUrl?: string; child
         </a>
         <div className="flex items-center gap-2 flex-shrink-0">
           {children}
+          <SiteBell />
           <ThemeToggle />
           <a href="/" className="btn btn-ghost btn-sm"><Icon name="home" /><span className="hidden sm:inline">Back to site</span></a>
         </div>

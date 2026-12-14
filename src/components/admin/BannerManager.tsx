@@ -5,14 +5,15 @@ import Modal from '@/components/ui/Modal';
 import { FormError } from '@/components/ui/Field';
 import { useLiveUpdates } from '@/components/ui/LiveRefresh';
 import { bannerState, isSafeExternalUrl, isSafeInternalPath, BannerState } from '@/lib/links';
+import { prepareImage } from '@/lib/clientImage';
 
 type Banner = {
-  id: string; name: string; imageUrl: string; altText: string; enabled: boolean; order: number;
+  id: string; name: string; imageUrl: string; mobileImageUrl?: string; altText: string; enabled: boolean; order: number;
   linkType: 'none' | 'internal' | 'external'; linkUrl: string; startAt: string | null; endAt: string | null; timerEnabled: boolean;
 };
 type Draft = Omit<Banner, 'id' | 'order' | 'startAt' | 'endAt'> & { startAt: string; endAt: string };
 
-const EMPTY: Draft = { name: '', imageUrl: '', altText: '', enabled: true, linkType: 'none', linkUrl: '', startAt: '', endAt: '', timerEnabled: false };
+const EMPTY: Draft = { name: '', imageUrl: '', mobileImageUrl: '', altText: '', enabled: true, linkType: 'none', linkUrl: '', startAt: '', endAt: '', timerEnabled: false };
 const STATE_BADGE: Record<BannerState, string> = { ACTIVE: 'badge-ok', UPCOMING: '', EXPIRED: 'badge-bad', DISABLED: 'badge-neutral' };
 
 // Dates are stored in UTC. The <input type="datetime-local"> shows and takes
@@ -50,22 +51,25 @@ export default function BannerManager() {
 
   function startNew() { setDraft(EMPTY); setEditing('new'); setFormError(''); }
   function startEdit(b: Banner) {
-    setDraft({ name: b.name, imageUrl: b.imageUrl, altText: b.altText, enabled: b.enabled, linkType: b.linkType, linkUrl: b.linkUrl, timerEnabled: b.timerEnabled, startAt: toLocalInput(b.startAt), endAt: toLocalInput(b.endAt) });
+    setDraft({ name: b.name, imageUrl: b.imageUrl, mobileImageUrl: b.mobileImageUrl || '', altText: b.altText, enabled: b.enabled, linkType: b.linkType, linkUrl: b.linkUrl, timerEnabled: b.timerEnabled, startAt: toLocalInput(b.startAt), endAt: toLocalInput(b.endAt) });
     setEditing(b.id); setFormError('');
   }
 
-  async function upload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+  // Large photos are scaled down in the browser before upload, so a 10 MB phone photo
+  // works and visitors on small screens don't download a huge file.
+  const upload = (field: 'imageUrl' | 'mobileImageUrl') => async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const original = e.target.files?.[0];
     e.target.value = '';
-    if (!file) return;
+    if (!original) return;
     setUploading(true); setFormError('');
+    const file = await prepareImage(original);
     const fd = new FormData(); fd.append('file', file); fd.append('folder', 'banners');
     const res = await fetch('/api/upload', { method: 'POST', body: fd }).catch(() => null);
     const d = await res?.json().catch(() => ({}));
     setUploading(false);
     if (!res?.ok) { setFormError(d?.error || 'Upload failed'); return; }
-    set('imageUrl', d.url);
-  }
+    set(field, d.url);
+  };
 
   function check(): string {
     if (!draft.imageUrl) return 'Please upload a banner image.';
@@ -120,13 +124,24 @@ export default function BannerManager() {
       <h3 className="font-display font-bold text-lg">{editing === 'new' ? 'Add banner' : 'Edit banner'}</h3>
       <div className="flex items-center gap-4 flex-wrap">
         <span className="w-40 aspect-[21/9] rounded-lg border border-line bg-paper-2 overflow-hidden flex items-center justify-center text-xs text-muted">
-          {draft.imageUrl ? <img src={draft.imageUrl} alt="" className="w-full h-full object-cover" /> : 'No image yet'}
+          {draft.imageUrl ? <img src={draft.imageUrl} alt="" className="max-w-full max-h-full object-contain" /> : 'No image yet'}
         </span>
         <label className="btn btn-secondary cursor-pointer">
           {uploading ? 'Uploading…' : draft.imageUrl ? 'Replace image' : 'Upload image'}
-          <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" onChange={upload} disabled={uploading} />
+          <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" onChange={upload('imageUrl')} disabled={uploading} />
         </label>
-        <p className="hint !mt-0 basis-full">Wide images work best (about 2100×900). JPEG, PNG, WebP or GIF, up to 4 MB.</p>
+        <p className="hint !mt-0 basis-full">Wide images work best (about 2100×900). The whole image is always shown, on every screen, without cropping. JPEG, PNG, WebP or GIF — big photos are resized automatically.</p>
+      </div>
+      <div className="flex items-center gap-4 flex-wrap">
+        <span className="w-20 aspect-[4/5] rounded-lg border border-line bg-paper-2 overflow-hidden flex items-center justify-center text-[11px] text-muted text-center p-1">
+          {draft.mobileImageUrl ? <img src={draft.mobileImageUrl} alt="" className="max-w-full max-h-full object-contain" /> : 'Same as above'}
+        </span>
+        <label className="btn btn-secondary cursor-pointer">
+          {draft.mobileImageUrl ? 'Replace phone image' : 'Add a phone version (optional)'}
+          <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" onChange={upload('mobileImageUrl')} disabled={uploading} />
+        </label>
+        {draft.mobileImageUrl && <button type="button" className="btn btn-ghost btn-sm" onClick={() => set('mobileImageUrl', '')}>Remove phone version</button>}
+        <p className="hint !mt-0 basis-full">Shown instead on phones (screens narrower than 640px). A portrait or square design, about 1080×1350, reads better on a small screen than a wide banner.</p>
       </div>
       <div className="grid sm:grid-cols-2 gap-4">
         <label className="field"><span className="label">Banner name</span><input className="input" maxLength={120} value={draft.name} onChange={(e) => set('name', e.target.value)} placeholder="For your own reference" /></label>
@@ -173,7 +188,7 @@ export default function BannerManager() {
             const state = bannerState(b);
             return (
               <article key={b.id} className={`card p-4 flex flex-wrap items-center gap-4 ${editing === b.id ? '!border-accent/60' : ''}`}>
-                <img src={b.imageUrl} alt="" className="w-32 aspect-[21/9] object-cover rounded-lg border border-line flex-shrink-0" />
+                <img src={b.imageUrl} alt="" className="w-32 aspect-[21/9] object-contain bg-paper-2 rounded-lg border border-line flex-shrink-0" />
                 <div className="flex-1 min-w-[200px]">
                   <div className="flex flex-wrap items-center gap-2 mb-1">
                     <h3 className="font-bold">{b.name || b.altText || 'Untitled banner'}</h3>
@@ -201,7 +216,7 @@ export default function BannerManager() {
         {preview && (
           <div>
             <div className="relative overflow-hidden rounded-xl border border-line aspect-[21/9] bg-paper-2">
-              <img src={preview.imageUrl} alt={preview.altText} className="w-full h-full object-cover" />
+              <img src={preview.imageUrl} alt={preview.altText} className="max-w-full max-h-full object-contain" />
               {preview.timerEnabled && preview.endAt && <span className="absolute left-3 bottom-3 rounded-lg bg-black/70 text-white text-xs font-bold px-2.5 py-1.5">Countdown to {show(preview.endAt)}</span>}
             </div>
             <p className="hint">Status now: {bannerState(preview)}. {preview.linkUrl ? `Opens ${preview.linkUrl}` : 'Not clickable.'}</p>

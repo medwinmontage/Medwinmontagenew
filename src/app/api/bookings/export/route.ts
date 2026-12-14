@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/session';
-import ExcelJS from 'exceljs';
+import { buildXlsx } from '@/lib/xlsx';
 import { normalizeStatus } from '@/lib/status';
 
 export const dynamic = 'force-dynamic';
@@ -37,35 +37,19 @@ export async function GET() {
     })),
   ].sort((a, b) => b.created.getTime() - a.created.getTime());
 
-  const wb = new ExcelJS.Workbook();
-  wb.creator = 'Medwin Montage Admin Panel';
-  const ws = wb.addWorksheet('Bookings');
-
-  ws.columns = [
-    { header: 'Booking ID', key: 'id', width: 14 },
-    { header: 'Booking Type', key: 'bookingType', width: 16 },
-    { header: 'Customer Name', key: 'name', width: 22 },
-    { header: 'Email', key: 'email', width: 26 },
-    { header: 'Phone Number', key: 'phone', width: 16 },
-    { header: 'Service / Event / Offer', key: 'serviceOrEvent', width: 30 },
-    { header: 'Date', key: 'date', width: 12 },
-    { header: 'Time', key: 'time', width: 10 },
-    { header: 'Location', key: 'location', width: 22 },
-    { header: 'Budget', key: 'budget', width: 14 },
-    { header: 'Requirements / Message', key: 'message', width: 32 },
-    { header: 'Status', key: 'status', width: 12 },
-    { header: 'Created Date & Time', key: 'created', width: 20 },
-  ];
-  ws.getRow(1).font = { bold: true };
-  ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFF6A00' } };
-
-  rows.forEach(r => {
-    ws.addRow({ ...r, created: r.created.toLocaleString() });
+  const buffer = buildXlsx({
+    sheetName: 'Bookings',
+    creator: 'Medwin Montage Admin Panel',
+    columns: [
+      { header: 'Booking ID', width: 14 }, { header: 'Booking Type', width: 16 }, { header: 'Customer Name', width: 22 },
+      { header: 'Email', width: 26 }, { header: 'Phone Number', width: 16 }, { header: 'Service / Event / Offer', width: 30 },
+      { header: 'Date', width: 12 }, { header: 'Time', width: 10 }, { header: 'Location', width: 22 }, { header: 'Budget', width: 14 },
+      { header: 'Requirements / Message', width: 32 }, { header: 'Status', width: 12 }, { header: 'Created Date & Time', width: 20 },
+    ],
+    rows: rows.map((r) => [r.id, r.bookingType, r.name, r.email, r.phone, r.serviceOrEvent, r.date, r.time, r.location, r.budget, r.message, r.status, r.created.toLocaleString()]),
   });
-
-  const buffer = await wb.xlsx.writeBuffer();
   const stamp = new Date().toISOString().slice(0, 10);
-  return new NextResponse(buffer, {
+  return new NextResponse(new Blob([buffer as BlobPart], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), {
     headers: {
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'Content-Disposition': `attachment; filename="medwin-montage-bookings-${stamp}.xlsx"`,

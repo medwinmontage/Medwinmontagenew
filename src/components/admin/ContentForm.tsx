@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { prepareImage } from '@/lib/clientImage';
 import Icon from '@/components/site/Icon';
 import { Field, FormError } from '@/components/ui/Field';
 
@@ -45,10 +46,11 @@ export default function ContentForm({ initialContent, initialOffer, section }: {
 
   // Logo: PNG, JPG or WebP up to 4 MB (SVG is not accepted because it can carry scripts).
   async function uploadLogo(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+    const original = e.target.files?.[0];
     e.target.value = '';
-    if (!file) return;
+    if (!original) return;
     setUploading(true); setSaveError('');
+    const file = await prepareImage(original); // big photos are scaled down first
     const fd = new FormData(); fd.append('file', file); fd.append('folder', 'logo');
     const res = await fetch('/api/upload', { method: 'POST', body: fd }).catch(() => null);
     const d = await res?.json().catch(() => ({}));

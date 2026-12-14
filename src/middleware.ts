@@ -56,5 +56,8 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  // Static files (fonts, images, the service worker, uploads) and API routes skip the middleware entirely — it only guards /admin
+  // pages and rewrites admin.* hosts (every API route checks its own session). Skipping /api also means large video uploads
+  // are not cut off at the middleware's 10 MB request-body limit when running without Supabase Storage.
+  matcher: ['/((?!api/|_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.webmanifest|uploads/|.*\\.(?:png|jpg|jpeg|webp|gif|svg|ico|mp4|webm|mov|woff2?)$).*)'],
 };

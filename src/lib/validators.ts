@@ -17,8 +17,8 @@ export const bookingSchema = z.object({
 export const leadSchema = z.object({
   mode: z.enum(['service', 'offer']).default('service'),
   categories: z.array(z.string()).min(1),
-  itemsJson: z.record(z.array(z.string())).default({}),
-  detailsJson: z.record(z.any()).default({}),
+  itemsJson: z.record(z.string(), z.array(z.string())).default({}),
+  detailsJson: z.record(z.string(), z.any()).default({}),
   name: z.string().min(1),
   phone: z.string().min(6),
   email: z.string().email(),
@@ -37,7 +37,7 @@ export const quoteSchema = z.object({
 
 export const customerRegisterSchema = z.object({
   name: z.string().min(1),
-  email: z.string().email(),
+  email: z.string().trim().toLowerCase().email(),
   phone: z.string().min(6),
   password: z.string().min(8),
   company: z.string().optional(),
@@ -104,6 +104,7 @@ const dateOrNull = z.union([z.string().datetime({ offset: true }), z.null(), z.l
 export const bannerSchema = z.object({
   name: text(120).optional(),
   imageUrl: z.string().trim().max(1000).refine((v) => v.startsWith('/uploads/') || isSafeExternalUrl(v), 'Invalid image URL.').optional(),
+  mobileImageUrl: z.string().trim().max(1000).refine((v) => v === '' || v.startsWith('/uploads/') || isSafeExternalUrl(v), 'Invalid mobile image URL.').optional(),
   altText: text(200).optional(),
   enabled: z.boolean().optional(),
   order: z.number().int().min(0).max(10000).optional(),
@@ -127,11 +128,7 @@ export const bannerSchema = z.object({
   }
 });
 
-export const CREW_ROLES = [
-  'Account/Project Manager', 'Digital Marketing Manager', 'Copywriter', 'Graphic Designer', 'Video Producer',
-  'SEO Specialist', 'PPC Manager', 'Social Media Manager', 'Web Developer', 'Data Analyst', 'Videographer',
-  'Photographer', 'Ads Manager',
-] as const;
+export { DEFAULT_CREW_ROLES as CREW_ROLES } from './crewRoleDefaults';
 
 const yesNo = z.enum(['Yes', 'No']);
 
@@ -139,13 +136,13 @@ const yesNo = z.enum(['Yes', 'No']);
 export const crewApplicationSchema = z.object({
   fullName: text(100).min(2, 'Please enter your full name.'),
   phone,
-  age: z.coerce.number({ invalid_type_error: 'Please enter your age.' }).int('Please enter your age in whole years.').min(16, 'Applicants must be at least 16.').max(70, 'Please enter a valid age.'),
-  role: z.enum(CREW_ROLES, { errorMap: () => ({ message: 'Please choose a role.' }) }),
-  experienceType: z.enum(['Fresher', 'Experienced'], { errorMap: () => ({ message: 'Please choose Fresher or Experienced.' }) }),
+  age: z.coerce.number({ error: 'Please enter your age.' }).int('Please enter your age in whole years.').min(16, 'Applicants must be at least 16.').max(70, 'Please enter a valid age.'),
+  role: z.string().trim().min(1, 'Please choose a role.').max(80, 'Please choose a role.'), // must be one of the roles in Admin → Crew Roles (checked against the database in the route)
+  experienceType: z.enum(['Fresher', 'Experienced'], { error: 'Please choose Fresher or Experienced.' }),
   experienceYears: z.union([z.coerce.number().min(0.5, 'Please enter your years of experience.').max(50), z.literal('').transform(() => undefined)]).optional(),
   workedInOrganization: yesNo,
   organizationName: optionalText(150),
-  educationStatus: z.enum(['Studying', 'Studied', 'Neither'], { errorMap: () => ({ message: 'Please tell us whether you are studying or have studied.' }) }),
+  educationStatus: z.enum(['Studying', 'Studied', 'Neither'], { error: 'Please tell us whether you are studying or have studied.' }),
   studiedWhat: optionalText(300),
   studyingWhatWhere: optionalText(300),
   previousWorkUrl: optionalText(1000),
@@ -208,6 +205,72 @@ export const offerSchema = z.object({
   enabled: z.boolean(), text: text(300), url: urlOrEmpty, endAt: z.string().datetime({ offset: true }).transform((v) => new Date(v)),
 }).partial().strict();
 
+// ---------- Crew accounts, notifications, videos ----------
+
+export const crewRegisterSchema = z.object({
+  name: text(100).min(2, 'Please enter your full name.'),
+  email: z.string().trim().toLowerCase().email('Please enter a valid email address.').max(160),
+  phone,
+  password: z.string().min(8, 'Password must be at least 8 characters.').max(200),
+}).strict();
+
+export const crewLoginSchema = z.object({
+  identifier: z.string().trim().min(1).max(160), // email or phone
+  password: z.string().min(1).max(200),
+}).strict();
+
+/** A person writing to the admin (customer or crew). Sender comes from the session, never from here. */
+export const userMessageSchema = z.object({
+  title: text(120).optional(),
+  body: text(1500).min(2, 'Please write your message.'),
+}).strict();
+
+/** Admin → customer / crew. */
+export const adminNotificationSchema = z.object({
+  audience: z.enum(['customer', 'crew', 'all-customers', 'all-crew']),
+  recipientId: z.string().trim().max(60).optional(),
+  title: text(140).min(2, 'Please add a title.'),
+  body: text(1500).optional(),
+  link: z.string().trim().max(300).optional(),
+}).strict().superRefine((n, ctx) => {
+  if ((n.audience === 'customer' || n.audience === 'crew') && !n.recipientId) {
+    ctx.addIssue({ code: 'custom', path: ['recipientId'], message: 'Please choose who to send this to.' });
+  }
+  if (n.link && !isSafeInternalPath(n.link)) {
+    ctx.addIssue({ code: 'custom', path: ['link'], message: 'The link must be a page on this site, for example /account or /crew.' });
+  }
+});
+
+export const notificationActionSchema = z.object({
+  kind: z.enum(['admin', 'customer', 'crew']),
+  action: z.enum(['read', 'readAll']),
+  id: z.string().trim().max(60).optional(),
+}).strict();
+
+export const videoSchema = z.object({
+  title: text(120).min(1, 'Please add a title.'),
+  caption: text(300).optional(),
+  source: z.enum(['upload', 'youtube', 'vimeo', 'url']),
+  url: z.string().trim().max(1000),
+  posterUrl: z.string().trim().max(1000).refine((v) => v === '' || v.startsWith('/uploads/') || isSafeExternalUrl(v), 'Invalid poster image URL.').optional(),
+  enabled: z.boolean().optional(),
+  order: z.number().int().min(0).max(10000).optional(),
+}).strict();
+export const videoUpdateSchema = videoSchema.partial().strict();
+
 export function firstError(error: z.ZodError): string {
   return error.issues[0]?.message || 'Invalid request';
 }
+
+/** "Forgot password" — step 1: who is it? (email or phone). Step 2: the emailed code plus the new password. */
+export const passwordRequestSchema = z.object({
+  kind: z.enum(['customer', 'crew']),
+  identifier: z.string().trim().min(3, 'Please enter your email or phone number.').max(160),
+}).strict();
+
+export const passwordResetSchema = z.object({
+  kind: z.enum(['customer', 'crew']),
+  identifier: z.string().trim().min(3).max(160),
+  code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code from the email.'),
+  password: z.string().min(8, 'Password must be at least 8 characters.').max(200),
+}).strict();

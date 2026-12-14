@@ -5,6 +5,7 @@ import { feedbackSchema, firstError } from '@/lib/validators';
 import { rateLimit } from '@/lib/rateLimit';
 import { normalizeStatus } from '@/lib/status';
 import { notify, TOPIC_ADMIN, customerTopic } from '@/lib/realtime';
+import { createNotification } from '@/lib/notifications';
 
 export async function POST(req: NextRequest) {
   const customer = await requireCustomer();
@@ -34,5 +35,9 @@ export async function POST(req: NextRequest) {
     data: { customerId: customer.id, rating, text, relatedRef: relatedRef || null, relatedType, allowPublic },
   });
   await notify(TOPIC_ADMIN, customerTopic(customer.id));
+  await createNotification({
+    to: 'admin', title: `New review (${rating}/5)`, body: `${customer.name}: ${text.slice(0, 160)}`, link: '/admin/feedback',
+    actor: { kind: 'customer', id: customer.id, name: customer.name },
+  });
   return NextResponse.json({ ok: true, id: feedback.id, status: feedback.status });
 }

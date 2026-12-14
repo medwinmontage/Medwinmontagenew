@@ -16,10 +16,21 @@ export default function StatusTimeline({ status }: { status: WorkStatus }) {
   const stopped = status === 'Cancelled' || status === 'Rejected';
   const steps: readonly string[] = stopped ? ['Request received', status] : FLOW;
   const current = stopped ? 1 : FLOW.indexOf(status);
-  const allDone = status === 'Completed';
+  return <Steps steps={steps} current={current} allDone={status === 'Completed'} stopped={stopped} label={status} />;
+}
 
+const CREW_FLOW = ['Applied', 'Reviewing', 'Shortlisted', 'Hired'] as const;
+/** Crew application progress: Applied → Reviewing → Shortlisted → Hired (or Rejected). */
+export function CrewTimeline({ status }: { status: string }) {
+  const stopped = status === 'Rejected';
+  const idx = status === 'New' ? 0 : (CREW_FLOW as readonly string[]).indexOf(status);
+  const steps: readonly string[] = stopped ? ['Applied', 'Rejected'] : CREW_FLOW;
+  return <Steps steps={steps} current={stopped ? 1 : Math.max(0, idx)} allDone={status === 'Hired'} stopped={stopped} label={status} />;
+}
+
+function Steps({ steps, current, allDone, stopped, label }: { steps: readonly string[]; current: number; allDone: boolean; stopped: boolean; label: string }) {
   return (
-    <ol className="flex items-start" aria-label={`Progress: ${status}`}>
+    <ol className="flex items-start" aria-label={`Progress: ${label}`}>
       {steps.map((label, i) => {
         const done = i < current || allDone;
         const isCurrent = i === current && !allDone;

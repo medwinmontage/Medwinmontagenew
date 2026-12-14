@@ -21,6 +21,7 @@ export default function ServicesGrid({ services, areaLine }: { services: Service
           <div className="eyebrow mb-4">What we do</div>
           <h2 className="h-section">{count} {services.length === 1 ? 'service' : 'services'}. One point of contact.</h2>
           {areaLine && <p className="lede mt-4 max-w-[62ch]">{areaLine}</p>}
+          <p className="mt-4"><a href="/services" className="font-semibold text-accent-ink underline underline-offset-4">See every service, starting prices and areas we serve →</a></p>
         </Reveal>
         <div className={`grid grid-cols-1 sm:grid-cols-2 gap-5 ${cols === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
           {services.map((s, i) => (

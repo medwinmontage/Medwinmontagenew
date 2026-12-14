@@ -4,13 +4,12 @@ import Icon from '@/components/site/Icon';
 import { FormError } from '@/components/ui/Field';
 import { useLiveUpdates } from '@/components/ui/LiveRefresh';
 import { CREW_STATUSES, statusBadgeClass } from '@/lib/status';
-import { CREW_ROLES } from '@/lib/validators';
 import { isSafeExternalUrl } from '@/lib/links';
 
 type App = {
   id: string; ref: string; fullName: string; phone: string; age: number; role: string; experienceType: string; experienceYears: number | null;
   workedInOrganization: boolean; organizationName: string | null; educationStatus: string; studiedWhat: string | null; studyingWhatWhere: string | null;
-  hasResume: boolean; resumeName: string | null; previousWorkUrl: string | null; status: string; adminNotes: string | null; createdAt: string;
+  account?: { id: string; email: string } | null; hasResume: boolean; resumeName: string | null; previousWorkUrl: string | null; status: string; adminNotes: string | null; createdAt: string;
 };
 const PAGE = 10;
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -69,7 +68,7 @@ export default function CrewManager() {
       <FormError className="mb-4">{error}</FormError>
       <div className="card p-4 grid grid-cols-2 lg:grid-cols-6 gap-3 mb-5">
         <label className="field col-span-2"><span className="label">Search</span><input className="input" type="search" placeholder="Name, phone, reference" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-        <label className="field"><span className="label">Role</span><select className="input" value={role} onChange={(e) => setRole(e.target.value)}><option value="">All roles</option>{CREW_ROLES.map((r) => <option key={r}>{r}</option>)}</select></label>
+        <label className="field"><span className="label">Role</span><select className="input" value={role} onChange={(e) => setRole(e.target.value)}><option value="">All roles</option>{Array.from(new Set(apps.map((a) => a.role))).sort().map((r) => <option key={r}>{r}</option>)}</select></label>
         <label className="field"><span className="label">Experience</span><select className="input" value={exp} onChange={(e) => setExp(e.target.value)}><option value="">Any</option><option>Fresher</option><option>Experienced</option></select></label>
         <label className="field"><span className="label">Status</span><select className="input" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All statuses</option>{CREW_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></label>
         <label className="field"><span className="label">Applied since</span><input type="date" className="input" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
@@ -88,7 +87,7 @@ export default function CrewManager() {
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-muted">{a.ref} · {day(a.createdAt)}</p>
                     <h3 className="font-display font-bold text-lg">{a.fullName}</h3>
-                    <p className="text-sm text-muted">{a.role} · {a.experienceType}{a.experienceYears ? `, ${a.experienceYears} yr` : ''} · Age {a.age} · {a.phone}</p>
+                    <p className="text-sm text-muted">{a.role} · {a.experienceType}{a.experienceYears ? `, ${a.experienceYears} yr` : ''} · Age {a.age} · {a.phone}{a.account?.email ? ` · ${a.account.email}` : ''}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={`badge ${statusBadgeClass(a.status)}`}>{a.status}</span>
@@ -112,6 +111,7 @@ export default function CrewManager() {
                     <div className="flex flex-wrap gap-2 mt-3">
                       <button type="button" className="btn btn-primary btn-sm" onClick={() => patch(a.id, { adminNotes: note })}>Save note</button>
                       <a className="btn btn-ghost btn-sm" href={`tel:${a.phone.replace(/[^\d+]/g, '')}`}><Icon name="phone" /> Call</a>
+                      {a.account && <a className="btn btn-ghost btn-sm" href={`/admin/notifications?to=crew:${a.account.id}`}><Icon name="bell" /> Notify</a>}
                       <button type="button" className="btn btn-ghost btn-sm" onClick={() => { if (window.confirm(`Delete the application from ${a.fullName} (${a.ref})? The resume is deleted too.`)) call(a.id, { method: 'DELETE' }); }}><Icon name="trash" /> Delete</button>
                     </div>
                   </div>
