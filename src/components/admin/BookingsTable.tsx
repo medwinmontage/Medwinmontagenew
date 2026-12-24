@@ -4,6 +4,8 @@ import { useRouter } from 'next/navigation';
 import type { UnifiedRow } from '@/lib/adminRows';
 import { WORK_STATUSES, statusBadgeClass } from '@/lib/status';
 import { FormError } from '@/components/ui/Field';
+import SmsButton from '@/components/admin/SmsButton';
+import { bookingSms } from '@/lib/sms';
 
 const TYPE_ENDPOINT: Record<UnifiedRow['source'], string> = { booking: '/api/bookings', lead: '/api/leads' };
 const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -76,7 +78,10 @@ export default function BookingsTable({ rows, empty = 'No bookings yet.' }: { ro
                     </>
                   )}
                 </td>
-                <td><button type="button" disabled={busy === r.id} onClick={() => remove(r)} className="btn btn-ghost btn-sm">Delete</button></td>
+                <td className="whitespace-nowrap">
+                  <SmsButton phone={r.phone} text={bookingSms(r)} />
+                  <button type="button" disabled={busy === r.id} onClick={() => remove(r)} className="btn btn-ghost btn-sm">Delete</button>
+                </td>
               </tr>
             ))}
           </tbody>

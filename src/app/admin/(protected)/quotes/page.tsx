@@ -1,6 +1,8 @@
 import { prisma } from '@/lib/prisma';
 import RowActions from '@/components/admin/RowActions';
 import { QUOTE_STATUSES } from '@/lib/status';
+import SmsButton from '@/components/admin/SmsButton';
+import { quoteSms } from '@/lib/sms';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +23,7 @@ export default async function AdminQuotesPage() {
               {quotes.map((q) => (
                 <tr key={q.id}>
                   <td className="font-bold whitespace-nowrap">{q.ref}</td><td>{q.name}</td><td>{q.company || '—'}</td>
-                  <td>{q.email}</td><td>{q.phone}</td><td>{q.whatsapp}</td>
+                  <td>{q.email}</td><td>{q.phone}<br /><SmsButton phone={q.phone} text={quoteSms(q)} className="link-plain text-xs font-bold underline" /></td><td>{q.whatsapp}</td>
                   <td className="text-xs whitespace-nowrap">{q.createdAt.toLocaleString('en-IN')}</td>
                   <td><RowActions endpoint={`/api/quotes/${q.id}`} status={q.status} options={QUOTE_STATUSES} label={`Status for quote ${q.ref}`} confirmText={`Delete quote ${q.ref}? This cannot be undone.`} /></td>
                 </tr>
