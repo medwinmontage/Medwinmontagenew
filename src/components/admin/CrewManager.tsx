@@ -4,6 +4,8 @@ import Icon from '@/components/site/Icon';
 import { FormError } from '@/components/ui/Field';
 import { useLiveUpdates } from '@/components/ui/LiveRefresh';
 import { CREW_STATUSES, statusBadgeClass } from '@/lib/status';
+import SmsButton from '@/components/admin/SmsButton';
+import { crewSms } from '@/lib/sms';
 import { CREW_ROLES } from '@/lib/validators';
 import { isSafeExternalUrl } from '@/lib/links';
 
@@ -112,6 +114,7 @@ export default function CrewManager() {
                     <div className="flex flex-wrap gap-2 mt-3">
                       <button type="button" className="btn btn-primary btn-sm" onClick={() => patch(a.id, { adminNotes: note })}>Save note</button>
                       <a className="btn btn-ghost btn-sm" href={`tel:${a.phone.replace(/[^\d+]/g, '')}`}><Icon name="phone" /> Call</a>
+                      <SmsButton phone={a.phone} text={crewSms(a)} label={`SMS (${a.status})`} />
                       <button type="button" className="btn btn-ghost btn-sm" onClick={() => { if (window.confirm(`Delete the application from ${a.fullName} (${a.ref})? The resume is deleted too.`)) call(a.id, { method: 'DELETE' }); }}><Icon name="trash" /> Delete</button>
                     </div>
                   </div>
