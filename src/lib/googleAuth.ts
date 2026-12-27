@@ -38,7 +38,9 @@ export function googleRedirectUri(origin: string): string {
 }
 /** The live site always uses its main address. A preview deployment uses its own. */
 export function signInBase(origin: string): string {
-  const site = process.env.VERCEL_ENV === 'preview' ? '' : process.env.NEXT_PUBLIC_SITE_URL;
+  let site = process.env.VERCEL_ENV === 'preview' ? '' : process.env.NEXT_PUBLIC_SITE_URL;
+  // A localhost address left over from setup must never send live visitors away.
+  if (process.env.VERCEL_ENV && site && /^https?:\/\/(localhost|127\.)/.test(site)) site = '';
   return (site || origin).replace(/\/+$/, '');
 }
 
