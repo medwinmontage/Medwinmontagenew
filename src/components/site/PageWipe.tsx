@@ -11,5 +11,5 @@ export default function PageWipe() {
     const t = setTimeout(() => setShow(false), 900);
     return () => clearTimeout(t);
   }, []);
-  return show ? <div className="page-wipe" aria-hidden><i /><i /></div> : null;
+  return show ? <div className="page-wipe" aria-hidden><i /></div> : null;
 }

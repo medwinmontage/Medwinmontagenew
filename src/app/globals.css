@@ -681,8 +681,7 @@ html.js .reveal.is-in { opacity: 1; transform: none; will-change: auto; }
    once when a visitor opens another page. Orange gradient with a black edge.
    ========================================================================== */
 .page-wipe { position: fixed; inset: 0; z-index: 90; pointer-events: none; overflow: hidden; }
-.page-wipe i { position: absolute; top: -10%; bottom: -10%; left: 0; width: 62vw; background: linear-gradient(90deg, #FF6A00 0%, #FF8A00 45%, #FFB347 100%); transform: translateX(-82vw) skewX(-25deg); animation: wipe 0.62s cubic-bezier(0.6, 0, 0.3, 1) both; }
-.page-wipe i + i { width: 16vw; background: #000; animation-delay: 0.07s; }
+.page-wipe i { position: absolute; top: -10%; bottom: -10%; left: 0; width: 70vw; background: linear-gradient(90deg, #0A0A0A 0 7%, #FF6A00 7%, #FF8A00 50%, #FFB347 100%); transform: translateX(-95vw) skewX(-25deg); animation: wipe 0.65s cubic-bezier(0.6, 0, 0.3, 1) both; }
 @keyframes wipe { to { transform: translateX(130vw) skewX(-25deg); } }
 @media (prefers-reduced-motion: reduce) { .page-wipe { display: none; } }
 
