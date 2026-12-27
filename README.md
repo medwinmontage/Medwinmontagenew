@@ -109,7 +109,7 @@ Without Supabase variables the same screens re-check every 20–60 s while the t
 
    | Variable | Value |
    |---|---|
-   | `DATABASE_URL` | Supabase transaction-pooler URI (see above) |
+   | `DATABASE_URL` | Supabase pooler URI. A session-pooler address (port 5432) is switched to the transaction pooler (6543) by `src/lib/prisma.ts` |
    | `ADMIN_JWT_SECRET`, `CUSTOMER_JWT_SECRET` | two different random strings — **required**, the app refuses to sign sessions without them in production |
    | `NEXT_PUBLIC_SITE_URL` | your live address, no trailing slash |
    | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | from Supabase — **required on Vercel**: its disk is not persistent, so uploads fail without them |
