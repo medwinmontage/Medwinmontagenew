@@ -236,7 +236,7 @@ export default function CustomerPortal({ customerId }: { customerId: string }) {
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-muted">Profile</p>
                     <p className="font-bold truncate">{data.profile.name}</p>
-                    <p className="text-sm text-muted truncate">{data.profile.email} · {data.profile.phone}</p>
+                    <p className="text-sm text-muted truncate">{[data.profile.email, data.profile.phone].filter(Boolean).join(', ')}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => setTab('profile')}>View profile</button>
@@ -254,7 +254,7 @@ export default function CustomerPortal({ customerId }: { customerId: string }) {
                 <h1 className="font-display font-extrabold text-3xl mb-6">My Profile</h1>
                 <dl className="card p-5 sm:p-6 grid sm:grid-cols-2 gap-5 mb-6">
                   <div>
-                    <Fact label="Email">{data.profile.email}</Fact>
+                    <Fact label="Email">{data.profile.email || 'Not added'}</Fact>
                     <p className="hint">Contact admin to change your email.</p>
                   </div>
                   <div>

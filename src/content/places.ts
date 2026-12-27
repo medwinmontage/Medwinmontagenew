@@ -1,0 +1,80 @@
+// Every district of Tamil Nadu and Kerala, and every state and union territory of India.
+// `near` marks districts close enough to Thanjavur for a same-day shoot.
+export type District = { name: string; towns: string; near?: boolean };
+
+export const TN_DISTRICTS: District[] = [
+  { name: 'Ariyalur', towns: 'Ariyalur, Jayankondam, Sendurai', near: true },
+  { name: 'Chengalpattu', towns: 'Chengalpattu, Tambaram, Maduranthakam' },
+  { name: 'Chennai', towns: 'T. Nagar, Anna Nagar, Velachery' },
+  { name: 'Coimbatore', towns: 'Coimbatore, Pollachi, Mettupalayam' },
+  { name: 'Cuddalore', towns: 'Cuddalore, Chidambaram, Virudhachalam' },
+  { name: 'Dharmapuri', towns: 'Dharmapuri, Harur, Palacode' },
+  { name: 'Dindigul', towns: 'Dindigul, Palani, Kodaikanal' },
+  { name: 'Erode', towns: 'Erode, Gobichettipalayam, Bhavani' },
+  { name: 'Kallakurichi', towns: 'Kallakurichi, Ulundurpet, Sankarapuram' },
+  { name: 'Kanchipuram', towns: 'Kanchipuram, Sriperumbudur, Uthiramerur' },
+  { name: 'Kanniyakumari', towns: 'Nagercoil, Marthandam, Kanniyakumari' },
+  { name: 'Karur', towns: 'Karur, Kulithalai, Aravakurichi', near: true },
+  { name: 'Krishnagiri', towns: 'Krishnagiri, Hosur, Denkanikottai' },
+  { name: 'Madurai', towns: 'Madurai, Melur, Usilampatti' },
+  { name: 'Mayiladuthurai', towns: 'Mayiladuthurai, Sirkazhi, Tharangambadi', near: true },
+  { name: 'Nagapattinam', towns: 'Nagapattinam, Velankanni, Vedaranyam', near: true },
+  { name: 'Namakkal', towns: 'Namakkal, Tiruchengode, Rasipuram' },
+  { name: 'Nilgiris', towns: 'Ooty, Coonoor, Kotagiri' },
+  { name: 'Perambalur', towns: 'Perambalur, Veppanthattai, Kunnam', near: true },
+  { name: 'Pudukkottai', towns: 'Pudukkottai, Aranthangi, Alangudi', near: true },
+  { name: 'Ramanathapuram', towns: 'Ramanathapuram, Rameswaram, Paramakudi' },
+  { name: 'Ranipet', towns: 'Ranipet, Arcot, Arakkonam' },
+  { name: 'Salem', towns: 'Salem, Attur, Mettur' },
+  { name: 'Sivaganga', towns: 'Sivaganga, Karaikudi, Devakottai' },
+  { name: 'Tenkasi', towns: 'Tenkasi, Sankarankovil, Courtallam' },
+  { name: 'Thanjavur', towns: 'Thanjavur, Kumbakonam, Pattukkottai', near: true },
+  { name: 'Theni', towns: 'Theni, Bodinayakanur, Cumbum' },
+  { name: 'Thoothukudi', towns: 'Thoothukudi, Kovilpatti, Tiruchendur' },
+  { name: 'Tiruchirappalli', towns: 'Trichy, Srirangam, Manapparai', near: true },
+  { name: 'Tirunelveli', towns: 'Tirunelveli, Palayamkottai, Ambasamudram' },
+  { name: 'Tirupathur', towns: 'Tirupathur, Ambur, Vaniyambadi' },
+  { name: 'Tiruppur', towns: 'Tiruppur, Avinashi, Udumalpet' },
+  { name: 'Tiruvallur', towns: 'Tiruvallur, Avadi, Tiruttani' },
+  { name: 'Tiruvannamalai', towns: 'Tiruvannamalai, Arani, Cheyyar' },
+  { name: 'Tiruvarur', towns: 'Tiruvarur, Mannargudi, Thiruthuraipoondi', near: true },
+  { name: 'Vellore', towns: 'Vellore, Katpadi, Gudiyatham' },
+  { name: 'Viluppuram', towns: 'Viluppuram, Tindivanam, Gingee' },
+  { name: 'Virudhunagar', towns: 'Virudhunagar, Sivakasi, Rajapalayam' },
+];
+
+export const KL_DISTRICTS: District[] = [
+  { name: 'Alappuzha', towns: 'Alappuzha, Cherthala, Kayamkulam' },
+  { name: 'Ernakulam', towns: 'Kochi, Aluva, Perumbavoor' },
+  { name: 'Idukki', towns: 'Munnar, Thodupuzha, Kumily' },
+  { name: 'Kannur', towns: 'Kannur, Thalassery, Payyanur' },
+  { name: 'Kasaragod', towns: 'Kasaragod, Kanhangad, Nileshwaram' },
+  { name: 'Kollam', towns: 'Kollam, Karunagappally, Punalur' },
+  { name: 'Kottayam', towns: 'Kottayam, Pala, Changanassery' },
+  { name: 'Kozhikode', towns: 'Kozhikode, Vadakara, Koyilandy' },
+  { name: 'Malappuram', towns: 'Malappuram, Manjeri, Tirur' },
+  { name: 'Palakkad', towns: 'Palakkad, Ottapalam, Chittur' },
+  { name: 'Pathanamthitta', towns: 'Pathanamthitta, Thiruvalla, Adoor' },
+  { name: 'Thiruvananthapuram', towns: 'Thiruvananthapuram, Neyyattinkara, Attingal' },
+  { name: 'Thrissur', towns: 'Thrissur, Guruvayur, Chalakudy' },
+  { name: 'Wayanad', towns: 'Kalpetta, Sulthan Bathery, Mananthavady' },
+];
+
+/** name, capital, languages most used in local videos and ads */
+export const INDIA_STATES: [name: string, capital: string, languages: string][] = [
+  ['Andhra Pradesh', 'Amaravati', 'Telugu'], ['Arunachal Pradesh', 'Itanagar', 'English, Hindi'], ['Assam', 'Dispur', 'Assamese, Bengali'],
+  ['Bihar', 'Patna', 'Hindi, Bhojpuri, Maithili'], ['Chhattisgarh', 'Raipur', 'Hindi, Chhattisgarhi'], ['Goa', 'Panaji', 'Konkani, English'],
+  ['Gujarat', 'Gandhinagar', 'Gujarati, Hindi'], ['Haryana', 'Chandigarh', 'Hindi, Haryanvi'], ['Himachal Pradesh', 'Shimla', 'Hindi'],
+  ['Jharkhand', 'Ranchi', 'Hindi'], ['Karnataka', 'Bengaluru', 'Kannada, English'], ['Kerala', 'Thiruvananthapuram', 'Malayalam'],
+  ['Madhya Pradesh', 'Bhopal', 'Hindi'], ['Maharashtra', 'Mumbai', 'Marathi, Hindi'], ['Manipur', 'Imphal', 'Meitei, English'],
+  ['Meghalaya', 'Shillong', 'English, Khasi, Garo'], ['Mizoram', 'Aizawl', 'Mizo, English'], ['Nagaland', 'Kohima', 'English, Nagamese'],
+  ['Odisha', 'Bhubaneswar', 'Odia'], ['Punjab', 'Chandigarh', 'Punjabi, Hindi'], ['Rajasthan', 'Jaipur', 'Hindi, Rajasthani'],
+  ['Sikkim', 'Gangtok', 'Nepali, English'], ['Tamil Nadu', 'Chennai', 'Tamil, English'], ['Telangana', 'Hyderabad', 'Telugu, Urdu'],
+  ['Tripura', 'Agartala', 'Bengali, Kokborok'], ['Uttar Pradesh', 'Lucknow', 'Hindi, Urdu'], ['Uttarakhand', 'Dehradun', 'Hindi'], ['West Bengal', 'Kolkata', 'Bengali'],
+];
+export const INDIA_TERRITORIES: [name: string, capital: string, languages: string][] = [
+  ['Andaman and Nicobar Islands', 'Port Blair (Sri Vijaya Puram)', 'Hindi, Bengali, Tamil'], ['Chandigarh', 'Chandigarh', 'Hindi, Punjabi'],
+  ['Dadra and Nagar Haveli and Daman and Diu', 'Daman', 'Gujarati, Hindi'], ['Delhi', 'New Delhi', 'Hindi, English, Punjabi'],
+  ['Jammu and Kashmir', 'Srinagar and Jammu', 'Kashmiri, Dogri, Urdu'], ['Ladakh', 'Leh', 'Ladakhi, Hindi'],
+  ['Lakshadweep', 'Kavaratti', 'Malayalam'], ['Puducherry', 'Puducherry', 'Tamil, French, English'],
+];

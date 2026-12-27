@@ -143,12 +143,12 @@ export function faqJsonLd(faqs: { question: string; answer: string }[]): Jsonish
 }
 
 /** One service, optionally for one place or one kind of business. */
-export function serviceJsonLd(seo: Seo, s: { name: string; description: string; path: string; areas?: string[]; audience?: string }): Jsonish {
+export function serviceJsonLd(seo: Seo, s: { name: string; description: string; path: string; areas?: string[]; areaType?: string; audience?: string }): Jsonish {
   const base = siteBase(seo);
   return clean({
     '@context': 'https://schema.org', '@type': 'Service', name: s.name, description: s.description, url: `${base}${s.path}`,
     provider: { '@type': 'ProfessionalService', '@id': `${base}/#business`, name: seo.businessName, url: base },
-    areaServed: areaServed(s.areas ?? [seo.city, ...seo.serviceAreas].filter(Boolean)),
+    areaServed: s.areas && s.areaType ? s.areas.map((name) => ({ '@type': s.areaType, name })) : areaServed(s.areas ?? [seo.city, ...seo.serviceAreas].filter(Boolean)),
     audience: s.audience ? { '@type': 'BusinessAudience', name: s.audience } : undefined,
   });
 }

@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { hashPassword } from '@/lib/auth';
 import { setCustomerSession } from '@/lib/session';
 import { customerRegisterSchema } from '@/lib/validators';
+import { canonicalPhone, phoneVariants } from '@/lib/phone';
 import { rateLimit, clientKey } from '@/lib/rateLimit';
 
 export async function POST(req: NextRequest) {
@@ -14,9 +15,12 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid request' }, { status: 400 });
   }
-  const { name, email, phone, password, company, city, state } = parsed.data;
+  const { name, password, company, city, state } = parsed.data;
+  const email = parsed.data.email.trim().toLowerCase();
+  const phone = canonicalPhone(parsed.data.phone);
+  if (!phone || email.endsWith('.invalid')) return NextResponse.json({ error: phone ? 'Enter a real email address.' : 'Enter a 10-digit mobile number, or include the country code.' }, { status: 400 });
 
-  const existing = await prisma.customer.findFirst({ where: { OR: [{ email }, { phone }] } });
+  const existing = await prisma.customer.findFirst({ where: { OR: [{ email: { equals: email, mode: 'insensitive' } }, { phone: { in: phoneVariants(phone) } }] } });
   if (existing) {
     return NextResponse.json({ error: 'An account with this email or phone already exists.' }, { status: 409 });
   }

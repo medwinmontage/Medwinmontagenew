@@ -22,7 +22,10 @@ model Customer {
   name         String
   email        String    @unique
   phone        String    @unique
-  passwordHash String
+  passwordHash String    // "" when the account signs in with Google or a phone code only
+  googleId        String?   @unique // set when the customer has signed in with Google
+  phoneVerifiedAt DateTime? // set when the customer has entered a code sent to this phone
+  authChangedAt   DateTime? // sign-ins made before this moment stop working
   company      String?
   city         String?
   state        String?
@@ -335,4 +338,19 @@ model NewsletterSubscriber {
   id        String   @id @default(cuid())
   email     String   @unique
   createdAt DateTime @default(now())
+}
+
+// One row for every sign-in code sent by SMS. The code itself is made, sent and checked by the
+// SMS service, and is never stored here. The rows limit how many codes can be sent and tried.
+model PhoneCode {
+  id        String    @id @default(cuid())
+  phone     String
+  ip        String    @default("")
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([phone, createdAt])
+  @@index([createdAt])
 }

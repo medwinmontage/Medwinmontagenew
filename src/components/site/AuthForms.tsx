@@ -1,16 +1,31 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Field, FormError } from '@/components/ui/Field';
+import Icon from './Icon';
+import GoogleButton, { useGoogleError } from './GoogleButton';
+import PhoneSignIn from './PhoneSignIn';
 
 export type Me = { id: string; name: string; email: string };
 
-/** Customer log in / register. Shared by the header account dialog and the /account page. */
+/** Customer sign in / sign up: Google first, then phone, then email and password. Shared by the header account dialog and the /account page. */
 export default function AuthForms({ onAuthed }: { onAuthed: (me: Me) => void }) {
+  const [methods, setMethods] = useState<{ google: boolean; phone: boolean } | null>(null);
+  const [byPhone, setByPhone] = useState(false);
+  const googleError = useGoogleError();
   const [tab, setTab] = useState<'login' | 'register'>('login');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [loginForm, setLoginForm] = useState({ identifier: '', password: '' });
   const [regForm, setRegForm] = useState({ name: '', email: '', phone: '', password: '', password2: '' });
+
+  useEffect(() => {
+    fetch('/api/auth/methods').then((r) => r.json()).then(setMethods).catch(() => setMethods({ google: false, phone: false }));
+  }, []);
+  async function phoneDone() {
+    const d = await fetch('/api/auth/me', { cache: 'no-store' }).then((r) => r.json()).catch(() => null);
+    if (d?.customer) onAuthed({ id: d.customer.sub, name: d.customer.name, email: d.customer.email });
+    else window.location.assign('/account');
+  }
 
   async function post(url: string, body: unknown, fallback: string) {
     setError(''); setLoading(true);
@@ -39,8 +54,18 @@ export default function AuthForms({ onAuthed }: { onAuthed: (me: Me) => void }) 
     if (data) onAuthed({ id: data.id, name: data.name, email: regForm.email });
   }
 
+  if (byPhone) return <PhoneSignIn onDone={phoneDone} onBack={() => setByPhone(false)} />;
+
   return (
     <>
+      <FormError className="mb-4">{googleError}</FormError>
+      {methods === null ? <p className="text-sm text-muted h-[118px]" role="status">Loading…</p> : (methods.google || methods.phone) && (
+        <div className="flex flex-col gap-3 mb-5">
+          {methods.google && <GoogleButton />}
+          {methods.phone && <button type="button" onClick={() => setByPhone(true)} className="btn btn-secondary btn-lg w-full !gap-3"><Icon name="phone" className="!w-5 !h-5" /> Continue with phone number</button>}
+          <p className="flex items-center gap-3 text-xs font-semibold text-muted mt-2"><span className="h-px flex-1 bg-line-strong" />or use email and password<span className="h-px flex-1 bg-line-strong" /></p>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-1 p-1 mb-5 rounded-xl border border-line bg-paper-2" role="tablist" aria-label="Account">
         {(['login', 'register'] as const).map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => { setTab(t); setError(''); }}

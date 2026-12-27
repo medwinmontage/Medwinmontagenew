@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { verifyPassword } from '@/lib/auth';
 import { setCustomerSession } from '@/lib/session';
 import { customerLoginSchema } from '@/lib/validators';
+import { canonicalPhone, phoneVariants } from '@/lib/phone';
 import { rateLimit, clientKey } from '@/lib/rateLimit';
 
 export async function POST(req: NextRequest) {
@@ -16,12 +17,17 @@ export async function POST(req: NextRequest) {
   }
   const { identifier, password } = parsed.data;
 
-  const customer = await prisma.customer.findFirst({ where: { OR: [{ email: identifier }, { phone: identifier }] } });
+  const id = identifier.trim();
+  const phone = canonicalPhone(id);
+  const customer = await prisma.customer.findFirst({ where: { OR: [{ email: { equals: id, mode: 'insensitive' } }, { phone: { in: [id, ...(phone ? phoneVariants(phone) : [])] } }] } });
   if (!customer) {
     return NextResponse.json({ error: 'Incorrect email/phone or password.' }, { status: 401 });
   }
   if (customer.status === 'Suspended') {
     return NextResponse.json({ error: 'This account has been suspended. Please contact us.' }, { status: 403 });
+  }
+  if (!customer.passwordHash) {
+    return NextResponse.json({ error: customer.googleId ? 'This account signs in with Google. Press “Continue with Google”.' : 'This account signs in with a phone code. Press “Continue with phone number”.' }, { status: 401 });
   }
   const ok = await verifyPassword(password, customer.passwordHash);
   if (!ok) {

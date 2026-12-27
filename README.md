@@ -175,3 +175,15 @@ resume, and change a booking status while the customer page is open.
 - `src/app/(site)/layout.tsx` is the shared header, footer, phone bar and dialogs. `src/lib/siteData.ts` joins the written service pages with Admin → Services (switching a service off there hides its page).
 - `src/components/site/BookModal.tsx` is the only booking form. Open it from anywhere with `<BookButton preset={{ mode, eventType, service, place }}>`.
 - When page text changes, update the date in `src/app/sitemap.ts`.
+
+## Customer sign-in
+
+Order on the form: Google, phone number (SMS code), then email and password.
+
+| Setting | Where it comes from |
+| --- | --- |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Cloud Console → Credentials. Add `https://medwinmontage.com/api/auth/google/callback` under *Authorised redirect URIs*. |
+| `FAST2SMS_API_KEY`, `FAST2SMS_OTP_ID` | Fast2SMS panel → Settings → API Key, and Smart OTP. Without them the phone button is hidden on the live site. |
+| `SMS_DAILY_LIMIT` | Optional. The most codes sent in one day across the site (200 if not set). |
+
+Database change: `prisma/sign-in.sql`. Lists of districts, states, countries and businesses: `src/content/places.ts`, `countries.ts`, `businesses.ts`.

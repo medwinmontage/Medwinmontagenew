@@ -28,7 +28,7 @@ export async function verifyPassword(plain: string, hash: string) {
 }
 
 export type AdminTokenPayload = { sub: string; username: string; role: string };
-export type CustomerTokenPayload = { sub: string; name: string; email: string };
+export type CustomerTokenPayload = { sub: string; name: string; email: string; iat?: number };
 
 export async function signAdminToken(payload: AdminTokenPayload) {
   return new SignJWT({ ...payload })

@@ -60,5 +60,7 @@ export async function requireCustomer() {
   const { prisma } = await import('./prisma');
   const customer = await prisma.customer.findUnique({ where: { id: session.sub } });
   if (!customer || customer.status === 'Suspended') return null;
+  // Signed out everywhere when the way this account signs in was taken over by its real owner.
+  if (customer.authChangedAt && (session.iat ?? 0) < Math.floor(customer.authChangedAt.getTime() / 1000)) return null;
   return customer;
 }

@@ -151,6 +151,33 @@ export const LOCATIONS: LocationPage[] = [
     keywords: ['garment product video Tiruppur', 'knitwear website', 'fashion catalogue Tiruppur', 'clothing brand logo', 'textile exporter website'],
   },
   {
+    slug: 'tamil-nadu', name: 'Tamil Nadu', type: 'State', place: 'Tamil Nadu',
+    title: 'Video, Design & Websites Across Tamil Nadu',
+    description: 'Video shoots, editing, design, websites, SEO and social media for all 38 districts of Tamil Nadu. Find your district and see how we work there.',
+    h1: 'All 38 districts of Tamil Nadu, from one team in Thanjavur',
+    intro: [
+      'Find your district below. Districts near Thanjavur can usually have a same-day shoot. For the rest we plan the visit in advance, and everything done on a computer needs no visit at all.',
+      'We write and design in Tamil and English, so a flex banner in Sivakasi and a website in Chennai get the same care.',
+    ],
+    work: [
+      { service: 'event-coverage', text: 'Weddings, school days and inaugurations, booked by date and district.' },
+      { service: 'video-editing', text: 'Send footage from any town and receive the finished video online.' },
+      { service: 'graphic-design', text: 'Tamil and English posters, banners and invitations, ready for your local printer.' },
+      { service: 'website-development', text: 'Business websites built and handed over online, wherever your shop is.' },
+    ],
+    how: [
+      { name: 'Near Thanjavur', text: 'Same-day shoots are usually possible in the delta and central districts.' },
+      { name: 'Further away', text: 'We fix the date first and include travel in the quote.' },
+      { name: 'Online work', text: 'Editing, design, websites, SEO and ads run on WhatsApp, calls and Drive.' },
+    ],
+    faqs: [
+      { q: 'Is there an office in my district?', a: 'No. Our only base is Thanjavur. We travel for booked shoots and do the rest online.' },
+      { q: 'How is travel charged?', a: 'It depends on distance, the number of people and whether an overnight stay is needed. You see it in the quote before you agree.' },
+      { q: 'Can you work with a photographer from my town?', a: 'Yes. They can film and we can edit, which often saves the cost of travel.' },
+    ],
+    keywords: ['video editing Tamil Nadu', 'videographer Tamil Nadu districts', 'website design Tamil Nadu', 'digital marketing Tamil Nadu', 'Tamil poster design'],
+  },
+  {
     slug: 'kerala', name: 'Kerala', type: 'State', place: 'Kerala',
     title: 'Video Editing, Websites & Marketing for Kerala',
     description: 'Online video editing, websites, SEO and social media for resorts, clinics, homestays, shops and creators across Kerala, from a team in neighbouring Tamil Nadu.',

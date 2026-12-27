@@ -8,7 +8,7 @@ import Icon from './Icon';
 import { BRAND_NAME, BRAND_TAGLINE, BRAND_MARK } from '@/lib/brand';
 
 const NAV = [
-  ['Services', '/services'], ['Portfolio', '/portfolio'], ['Packages', '/#packages'], ['Areas', '/locations'], ['About', '/about'], ['Contact', '/contact'],
+  ['Home', '/'], ['Services', '/services'], ['Portfolio', '/portfolio'], ['Packages', '/#packages'], ['Areas', '/locations'], ['About', '/about'], ['Contact', '/contact'],
 ] as const;
 const MENU = [
   ['Home', '/'], ['Services', '/services'], ['Portfolio', '/portfolio'], ['Packages', '/#packages'], ['Industries', '/industries'], ['Areas we serve', '/locations'],
@@ -69,7 +69,7 @@ export default function Header({ showOffer, offerLive, logoUrl }: { showOffer: b
             </span>
           </Link>
 
-          <nav aria-label="Main" className="hidden xl:flex items-center gap-5">
+          <nav aria-label="Main" className="hidden xl:flex items-center gap-[18px]">
             {NAV.map(([label, href]) => <Link key={href} href={href} className="nav-link" aria-current={here(href)}>{label}</Link>)}
           </nav>
 

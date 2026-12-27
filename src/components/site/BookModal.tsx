@@ -31,13 +31,14 @@ export default function BookModal({ eventTypes, services, whatsappNumber }: { ev
 
   // Set up during render rather than in an effect, so the first thing seen is already the right step.
   const [opened, setOpened] = useState<typeof state.book>(null);
+  const [suggested, setSuggested] = useState(''); // the place a page filled in, replaced by the next page's unless the visitor changed it
   if (state.book !== opened) {
     const p = state.book;
     setOpened(p);
     if (p) {
       setError(''); setDone(null);
       setMode(p.mode ?? null);
-      if (p.place) setForm((f) => ({ ...f, place: f.place || p.place! }));
+      if (p.place) { const old = suggested; setForm((f) => ({ ...f, place: !f.place || f.place === old ? p.place! : f.place })); setSuggested(p.place); }
       if (p.eventType) setForm((f) => ({ ...f, eventType: p.eventType! }));
       if (p.service) setPicked([p.service]);
       setStep((p.mode === 'event' && p.eventType) || (p.mode === 'service' && p.service) ? 2 : 1);

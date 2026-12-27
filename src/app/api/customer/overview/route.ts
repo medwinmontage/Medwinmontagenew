@@ -1,3 +1,4 @@
+import { shownEmail } from '@/lib/phone';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireCustomer } from '@/lib/session';
@@ -21,7 +22,7 @@ export async function GET() {
 
   return NextResponse.json({
     profile: {
-      name: customer.name, email: customer.email, phone: customer.phone,
+      name: customer.name, email: shownEmail(customer.email), phone: customer.phone,
       company: customer.company || '', city: customer.city || '', state: customer.state || '',
       status: customer.status, createdAt: customer.createdAt,
     },

@@ -8,6 +8,8 @@ import { locationBySlug, LOCATIONS } from '@/content/locations';
 import { breadcrumbJsonLd, faqJsonLd, getSeo, pageMetadata, serviceJsonLd } from '@/lib/seo';
 import { getShell, listServices } from '@/lib/siteData';
 import { whatsappHref } from '@/lib/links';
+import { placeList } from '@/lib/placeLists';
+import PlaceFinder from '@/components/site/PlaceFinder';
 
 type Props = { params: { slug: string } };
 
@@ -26,6 +28,7 @@ export default async function LocationPage({ params }: Props) {
   // For a town, the form opens with that town already typed in.
   const preset = l.type === 'City' ? { place: l.name } : undefined;
   const wa = whatsappHref(content?.whatsappNumber, `Hi Medwin Montage, I am contacting you from ${l.type === 'Place' ? 'outside India' : l.name}.`);
+  const list = placeList(l.slug);
   const notes = Object.fromEntries(l.work.map((w) => [w.service, w.text]));
   const chosen = l.work.map((w) => cards.find((c) => c.slug === w.service)).filter((c): c is NonNullable<typeof c> => !!c);
 
@@ -41,11 +44,20 @@ export default async function LocationPage({ params }: Props) {
           <ServiceCards items={chosen} notes={notes} />
         </div>
       </section>
+      {list && (
+        <section id="find" className="section !pt-0">
+          <div className="container-x">
+            <h2 className="h-section mb-3">{list.title}</h2>
+            <p className="lede max-w-[70ch] mb-8">{list.text}</p>
+            <PlaceFinder label={list.label} placeholder={list.placeholder} groups={list.groups} />
+          </div>
+        </section>
+      )}
       <section className="section section-alt">
         <div className="container-x">
           <h2 className="h-section mb-9">How it works from here</h2>
           <InfoCards items={l.how} />
-          {l.nearby && <p className="mt-10 text-[15px] text-ink-2 max-w-[75ch]">We also take work in {l.nearby.slice(0, -1).join(', ')} and {l.nearby[l.nearby.length - 1]}.</p>}
+          {l.nearby && !list && <p className="mt-10 text-[15px] text-ink-2 max-w-[75ch]">We also take work in {l.nearby.slice(0, -1).join(', ')} and {l.nearby[l.nearby.length - 1]}.</p>}
         </div>
       </section>
       <Questions items={faqs} />
@@ -57,7 +69,7 @@ export default async function LocationPage({ params }: Props) {
       </section>
       <BookPanel title={l.type === 'City' ? `Working on something in ${l.name}?` : 'Tell us what you are working on'} text="Send the details and a phone number. We reply with questions, a price and a date." preset={preset} whatsapp={wa} />
       <JsonLd data={[
-        serviceJsonLd(seo, { name: l.title, description: l.description, path: `/locations/${l.slug}`, areas: l.type === 'Place' ? [] : [l.slug === 'india' ? 'India' : l.name, ...(l.nearby ?? [])] }),
+        serviceJsonLd(seo, { name: l.title, description: l.description, path: `/locations/${l.slug}`, ...(list ? { areas: list.areas.names, areaType: list.areas.type } : { areas: [l.name, ...(l.nearby ?? [])] }) }),
         faqJsonLd(faqs), breadcrumbJsonLd(seo, trail),
       ]} />
     </>
