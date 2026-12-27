@@ -8,13 +8,14 @@ import { mkdir, readFile, writeFile, unlink } from 'fs/promises';
 //    (required on Vercel, whose filesystem is read-only and not persistent);
 //  - the local disk otherwise, so the project runs in VS Code with no setup.
 //
-// Two buckets: a PUBLIC one for banner images and the logo, and a PRIVATE one
-// for resumes. Private files are only ever handed out by an admin-only route.
+// Three buckets: a PUBLIC one for images, a PUBLIC one for portfolio videos (larger
+// files allowed), and a PRIVATE one for resumes. Private files are only ever handed out by an admin-only route.
 // The service-role key is used on the server only and never reaches the browser.
 
 const SUPABASE_URL = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '');
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 export const PUBLIC_BUCKET = process.env.SUPABASE_PUBLIC_BUCKET || 'public-media';
+export const VIDEO_BUCKET = process.env.SUPABASE_VIDEO_BUCKET || 'portfolio-videos';
 export const PRIVATE_BUCKET = process.env.SUPABASE_PRIVATE_BUCKET || 'private-files';
 
 export const usingSupabaseStorage = () => !!(SUPABASE_URL && SERVICE_KEY);
@@ -109,8 +110,10 @@ export async function deletePrivateFile(key: string): Promise<void> {
 }
 
 /** Checks the first bytes of an upload against the type the browser claimed. */
-export function sniffType(data: Buffer): 'png' | 'jpg' | 'webp' | 'gif' | 'pdf' | 'doc' | 'docx' | null {
+export function sniffType(data: Buffer): 'png' | 'jpg' | 'webp' | 'gif' | 'pdf' | 'doc' | 'docx' | 'mp4' | 'mov' | 'webm' | null {
   const hex = data.subarray(0, 12).toString('hex');
+  if (data.length >= 12 && data.subarray(4, 8).toString('ascii') === 'ftyp') return data.subarray(8, 12).toString('ascii') === 'qt  ' ? 'mov' : 'mp4';
+  if (hex.startsWith('1a45dfa3')) return 'webm';
   if (hex.startsWith('89504e470d0a1a0a')) return 'png';
   if (hex.startsWith('ffd8ff')) return 'jpg';
   if (hex.startsWith('52494646') && data.subarray(8, 12).toString('ascii') === 'WEBP') return 'webp';
@@ -119,4 +122,61 @@ export function sniffType(data: Buffer): 'png' | 'jpg' | 'webp' | 'gif' | 'pdf' 
   if (hex.startsWith('d0cf11e0a1b11ae1')) return 'doc';
   if (hex.startsWith('504b0304')) return 'docx';
   return null;
+}
+
+// ---------------------------------------------------------------------------
+// Portfolio videos. Vercel rejects request bodies over about 4.5 MB, so the
+// admin's browser uploads straight to Supabase Storage with a one-time signed
+// address created here. The service-role key never leaves the server.
+// ---------------------------------------------------------------------------
+
+export type SignedUpload = { mode: 'direct'; uploadUrl: string; publicUrl: string } | { mode: 'local' };
+
+export async function createSignedVideoUpload(ext: string): Promise<SignedUpload> {
+  if (!usingSupabaseStorage()) return { mode: 'local' };
+  const key = randomKey(ext, 'videos');
+  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/upload/sign/${VIDEO_BUCKET}/${key}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${SERVICE_KEY}`, apikey: SERVICE_KEY, 'Content-Type': 'application/json' },
+    body: '{}',
+  });
+  const data = (await res.json().catch(() => null)) as { url?: string } | null;
+  if (!res.ok || !data?.url) {
+    console.error('Supabase signed upload failed', res.status, data);
+    throw new StorageError('The video upload could not start. Check the storage bucket setup.');
+  }
+  return {
+    mode: 'direct',
+    uploadUrl: `${SUPABASE_URL}/storage/v1${data.url.startsWith('/') ? '' : '/'}${data.url}`,
+    publicUrl: `${SUPABASE_URL}/storage/v1/object/public/${VIDEO_BUCKET}/${key}`,
+  };
+}
+
+/** The bucket and key of a public file this site stored, or null for any other address. */
+export function ownedPublicFile(url: string | null | undefined): { bucket: string; key: string } | null {
+  if (!url) return null;
+  if (!usingSupabaseStorage()) {
+    const key = url.startsWith('/uploads/') ? url.slice('/uploads/'.length) : '';
+    return SAFE_KEY.test(key) ? { bucket: PUBLIC_BUCKET, key } : null;
+  }
+  for (const bucket of [VIDEO_BUCKET, PUBLIC_BUCKET]) {
+    const prefix = `${SUPABASE_URL}/storage/v1/object/public/${bucket}/`;
+    if (url.startsWith(prefix) && SAFE_KEY.test(url.slice(prefix.length))) return { bucket, key: url.slice(prefix.length) };
+  }
+  return null;
+}
+
+/** Removes a file this site stored. Links to YouTube or other sites are left alone. */
+export async function deletePublicFile(url: string | null | undefined): Promise<void> {
+  const file = ownedPublicFile(url);
+  if (!file) return;
+  try {
+    if (usingSupabaseStorage()) {
+      await fetch(`${SUPABASE_URL}/storage/v1/object/${file.bucket}/${file.key}`, {
+        method: 'DELETE', headers: { Authorization: `Bearer ${SERVICE_KEY}`, apikey: SERVICE_KEY },
+      });
+    } else {
+      await unlink(path.join(LOCAL_PUBLIC_DIR, file.key));
+    }
+  } catch { /* a leftover file is harmless */ }
 }

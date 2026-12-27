@@ -1,5 +1,6 @@
 'use client';
 import { CSSProperties, ReactNode } from 'react';
+import Link from 'next/link';
 import { useModals } from './ModalContext';
 import Icon from './Icon';
 
@@ -39,7 +40,7 @@ const LANES: [string, [number, number, '' | 'is-hot' | 'is-warm'][]][] = [
 ];
 
 export default function Hero({ eyebrow, headline, sub, stats }: { eyebrow: string; headline: string; sub: string; stats: Stat[] }) {
-  const { openBooking, openWizard } = useModals();
+  const { openBook } = useModals();
   return (
     <section id="home" className="relative pt-32 pb-16 md:pt-44 md:pb-28">
       <div className="hero-bg" aria-hidden>
@@ -54,12 +55,12 @@ export default function Hero({ eyebrow, headline, sub, stats }: { eyebrow: strin
           </h1>
           <p className="text-[17px] md:text-lg text-muted max-w-xl mb-9 rise" style={step(2)}>{sub}</p>
           <div className="flex flex-col sm:flex-row flex-wrap gap-3.5 mb-8 rise" style={step(3)}>
-            <button type="button" onClick={openBooking} className="btn btn-primary btn-cta btn-lg">Book For Event</button>
-            <button type="button" onClick={() => openWizard()} className="btn btn-secondary btn-lg">Book Our Services</button>
+            <button type="button" onClick={() => openBook({ mode: 'event' })} className="btn btn-primary btn-cta btn-lg">Book For Event</button>
+            <button type="button" onClick={() => openBook({ mode: 'service' })} className="btn btn-secondary btn-lg">Book Our Services</button>
           </div>
           <div className="flex flex-wrap gap-x-7 gap-y-3 text-sm rise" style={step(4)}>
-            <a href="#portfolio" className="link-accent">Watch Portfolio <Icon name="arrow-up-right" /></a>
-            <a href="#contact" className="link-accent">Get Free Consultation <Icon name="arrow-up-right" /></a>
+            <Link href="/portfolio" className="link-accent">Watch Portfolio <Icon name="arrow-up-right" /></Link>
+            <Link href="/contact" className="link-accent">Get Free Consultation <Icon name="arrow-up-right" /></Link>
           </div>
         </div>
 

@@ -1,0 +1,83 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import PageHead from '@/components/site/PageHead';
+import BookButton from '@/components/site/BookButton';
+import Icon from '@/components/site/Icon';
+import JsonLd from '@/components/site/JsonLd';
+import { BookPanel, InfoCards, LinkChips, Questions, ServiceCards } from '@/components/site/Sections';
+import { serviceBySlug } from '@/content/services';
+import { INDUSTRIES } from '@/content/industries';
+import { LOCATIONS } from '@/content/locations';
+import { breadcrumbJsonLd, faqJsonLd, getSeo, pageMetadata, serviceJsonLd } from '@/lib/seo';
+import { adminItems, getShell, listServices } from '@/lib/siteData';
+import { whatsappHref } from '@/lib/links';
+
+type Props = { params: { slug: string } };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const s = serviceBySlug(params.slug);
+  if (!s) return {};
+  return pageMetadata(await getSeo(), { path: `/services/${s.slug}`, title: s.title, description: s.description, keywords: s.keywords });
+}
+
+export default async function ServicePage({ params }: Props) {
+  const s = serviceBySlug(params.slug);
+  const cards = await listServices();
+  if (!s || !cards.some((c) => c.slug === s.slug)) notFound(); // also hidden when switched off in the admin panel
+  const [seo, items, { content }] = await Promise.all([getSeo(), adminItems(s), getShell()]);
+  const trail = [{ name: 'Home', path: '/' }, { name: 'Services', path: '/services' }, { name: s.name, path: `/services/${s.slug}` }];
+  const preset = s.book === 'event' ? { mode: 'event' as const } : { mode: 'service' as const, service: s.pick };
+  const faqs = s.faqs.map((f) => ({ question: f.q, answer: f.a }));
+  const wa = whatsappHref(content?.whatsappNumber, `Hi Medwin Montage, I want to know more about ${s.name.toLowerCase()}.`);
+  const places = LOCATIONS.filter((l) => l.work.some((w) => w.service === s.slug));
+
+  return (
+    <>
+      <PageHead trail={trail} title={s.h1} intro={s.intro}>
+        <BookButton preset={preset}>{s.book === 'event' ? 'Book an event' : 'Book this service'}</BookButton>
+        {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-lg">Ask on WhatsApp</a>}
+      </PageHead>
+
+      <section className="section">
+        <div className="container-x">
+          <h2 className="h-section mb-10">What we do</h2>
+          <InfoCards items={s.includes} />
+          {items.length > 0 && <p className="mt-10 text-[15px] text-ink-2 max-w-[75ch]"><b>You can ask for:</b> {items.join(', ')}.</p>}
+        </div>
+      </section>
+
+      <section className="section section-alt">
+        <div className="container-x grid lg:grid-cols-2 gap-12 lg:gap-16">
+          <div>
+            <h2 className="font-display font-extrabold text-2xl sm:text-3xl mb-6">What we need from you</h2>
+            <ul className="flex flex-col gap-3.5">
+              {s.need.map((n) => <li key={n} className="flex gap-3 text-[17px]"><Icon name="check" className="w-5 h-5 mt-1 flex-shrink-0 text-accent-ink" />{n}</li>)}
+            </ul>
+          </div>
+          <div>
+            <h2 className="font-display font-extrabold text-2xl sm:text-3xl mb-5">Who it helps</h2>
+            <LinkChips items={INDUSTRIES.filter((i) => s.industries.includes(i.slug)).map((i) => ({ href: `/industries/${i.slug}`, name: i.name }))} />
+          </div>
+        </div>
+      </section>
+
+      <Questions items={faqs} />
+
+      <section className="section !pb-0">
+        <div className="container-x">
+          <h2 className="font-display font-extrabold text-2xl sm:text-3xl mb-6">Goes well with</h2>
+          <ServiceCards items={cards.filter((c) => c.slug && s.related.includes(c.slug))} />
+          {places.length > 0 && (
+            <div className="mt-10">
+              <h2 className="font-display font-bold text-lg mb-4">{s.name} by area</h2>
+              <LinkChips items={places.map((l) => ({ href: `/locations/${l.slug}`, name: l.name }))} />
+            </div>
+          )}
+        </div>
+      </section>
+
+      <BookPanel title={`Ready to start with ${s.name.startsWith('AI') || s.name === 'SEO' ? s.name : s.name.toLowerCase()}?`} text="Send the details now. We call you back, agree the price and date, and only then begin." preset={preset} whatsapp={wa} />
+      <JsonLd data={[serviceJsonLd(seo, { name: s.name, description: s.description, path: `/services/${s.slug}` }), faqJsonLd(faqs), breadcrumbJsonLd(seo, trail)]} />
+    </>
+  );
+}

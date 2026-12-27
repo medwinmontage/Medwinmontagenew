@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import Reveal from '@/components/ui/Reveal';
 import Icon from './Icon';
 
@@ -19,6 +20,7 @@ export default function About() {
             product launch — deserves footage and content that actually gets watched. We plan, shoot, edit and manage
             the rollout, so you get a finished result, not a folder of raw files.
           </p>
+          <Link href="/about" className="link-accent text-sm mt-7">More about Medwin Montage <Icon name="arrow-up-right" /></Link>
         </Reveal>
         <ul className="flex flex-col gap-4">
           {POINTS.map(([icon, title, body], i) => (

@@ -81,7 +81,7 @@ npm start
 3. **Run the SQL** in `prisma/supabase-setup.sql` (SQL Editor) once, after the tables exist. It
    - turns on Row Level Security for every table with no policies, so the public (anon) key can read nothing — the app
      talks to Postgres through Prisma, which is unaffected;
-   - creates two storage buckets: `public-media` (public — banners and logo) and `private-files` (private — resumes).
+   - creates three storage buckets: `public-media` (public — banners and logo), `portfolio-videos` (public — videos from Admin → Portfolio, 50 MB each) and `private-files` (private — resumes).
 4. **API keys**: Project Settings → API.
    - `SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_URL` — the project URL.
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — the `anon` key (safe in the browser).
@@ -168,3 +168,10 @@ in-memory stand-in that mimics the Prisma calls this app makes:
 signed links, Supabase Realtime broadcasts, and a Vercel deployment. The code for these follows Supabase's documented
 REST endpoints, but treat the first deployment as the real test: upload a banner, submit a crew application with a
 resume, and change a booking status while the customer page is open.
+
+## Public pages (December 2026 redesign)
+
+- Page text lives in `src/content/` (`services.ts`, `locations.ts`, `industries.ts`); each entry is one page. Phone numbers live in `src/lib/team.ts`.
+- `src/app/(site)/layout.tsx` is the shared header, footer, phone bar and dialogs. `src/lib/siteData.ts` joins the written service pages with Admin → Services (switching a service off there hides its page).
+- `src/components/site/BookModal.tsx` is the only booking form. Open it from anywhere with `<BookButton preset={{ mode, eventType, service, place }}>`.
+- When page text changes, update the date in `src/app/sitemap.ts`.

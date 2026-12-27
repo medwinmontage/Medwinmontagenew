@@ -674,3 +674,27 @@ html.js .reveal.is-in { opacity: 1; transform: none; will-change: auto; }
   .hero-bg .light, .tl-playhead { animation: none; }
   .tl-playhead { transform: translateX(38%); }
 }
+
+
+/* ==========================================================================
+   PAGE CHANGE — the slanted stripe from the logo's clapperboard slides across
+   once when a visitor opens another page. Orange gradient with a black edge.
+   ========================================================================== */
+.page-wipe { position: fixed; inset: 0; z-index: 90; pointer-events: none; overflow: hidden; }
+.page-wipe i { position: absolute; top: -10%; bottom: -10%; left: 0; width: 62vw; background: linear-gradient(90deg, #FF6A00 0%, #FF8A00 45%, #FFB347 100%); transform: translateX(-82vw) skewX(-25deg); animation: wipe 0.62s cubic-bezier(0.6, 0, 0.3, 1) both; }
+.page-wipe i + i { width: 16vw; background: #000; animation-delay: 0.07s; }
+@keyframes wipe { to { transform: translateX(130vw) skewX(-25deg); } }
+@media (prefers-reduced-motion: reduce) { .page-wipe { display: none; } }
+
+/* Call, WhatsApp and Book, always within thumb reach on phones and tablets. */
+.phone-bar { position: fixed; inset: auto 0 0; z-index: 38; display: grid; grid-template-columns: 1fr 1fr 1.4fr; background: var(--bg); border-top: 1px solid var(--line-strong); padding-bottom: env(safe-area-inset-bottom); }
+.phone-bar > * { min-height: 58px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 700; }
+.phone-bar svg { width: 19px; height: 19px; }
+.phone-bar > *:last-child { background: var(--accent); color: var(--on-accent); }
+@media (max-width: 1023px) { .has-phone-bar { padding-bottom: calc(58px + env(safe-area-inset-bottom)); } }
+
+/* A choice in the booking form (same look as the service picker). */
+.choice { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 11px 14px; border: 1px solid var(--line-strong); border-radius: 12px; font-size: 14px; font-weight: 700; text-align: left; line-height: 1.3; transition: border-color 0.2s ease, background-color 0.2s ease; }
+.choice:hover { border-color: rgb(var(--accent-rgb) / 0.6); }
+.choice[aria-pressed="true"] { border-color: var(--accent); background: rgb(var(--accent-rgb) / 0.1); box-shadow: var(--glow-sm); }
+.choice svg { width: 18px; height: 18px; flex-shrink: 0; color: var(--accent-ink); }

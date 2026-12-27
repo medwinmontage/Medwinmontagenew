@@ -1,9 +1,13 @@
 'use client';
 import { useState } from 'react';
+import Link from 'next/link';
 import PolicyModal from './PolicyModal';
 import Icon from './Icon';
 import BrandIcon, { BrandName } from './BrandIcon';
 import { telHref, whatsappHref } from '@/lib/links';
+import { TEAM } from '@/lib/team';
+import { LOCATIONS } from '@/content/locations';
+import { INDUSTRIES } from '@/content/industries';
 import { BRAND_NAME, BRAND_TAGLINE, BRAND_MARK } from '@/lib/brand';
 
 type Content = {
@@ -16,14 +20,13 @@ type Content = {
 };
 type PolicyKey = 'privacy' | 'terms' | 'refund';
 
-export default function Footer({ content, about, serviceAreas }: { content: Content; about?: string; serviceAreas?: string[] }) {
+export default function Footer({ content, about, serviceAreas, services }: { content: Content; about?: string; serviceAreas?: string[]; services: { slug: string; name: string }[] }) {
   const [policy, setPolicy] = useState<PolicyKey | null>(null);
   // Only platforms with a link are shown, each with its real logo.
   const social = ([
     ['instagram', 'Instagram', content.socialInstagram], ['facebook', 'Facebook', content.socialFacebook], ['youtube', 'YouTube', content.socialYoutube],
     ['linkedin', 'LinkedIn', content.socialLinkedin], ['x', 'X (Twitter)', content.socialTwitter],
   ] as [BrandName, string, string][]).filter(([, , url]) => /^https?:\/\//i.test(url || ''));
-  const tel = telHref(content.contactPhone);
   const wa = whatsappHref(content.whatsappNumber);
 
   // A policy set to "link external URL" opens that link; otherwise its text opens in a dialog.
@@ -69,12 +72,15 @@ export default function Footer({ content, about, serviceAreas }: { content: Cont
                   <address className="not-italic text-ink-2 break-words min-w-0">{content.contactAddress}</address>
                 </li>
               )}
-              {content.contactPhone && (
-                <li className="flex gap-3 items-start">
+              {TEAM.map((p) => (
+                <li key={p.name} className="flex gap-3 items-start">
                   <Icon name="phone" className="w-[18px] h-[18px] mt-0.5 flex-shrink-0 text-accent-ink" />
-                  {tel ? <a href={tel} className="link-plain text-ink-2 font-semibold" aria-label={`Call Medwin Montage on ${content.contactPhone}`}>{content.contactPhone}</a> : <span className="text-ink-2">{content.contactPhone}</span>}
+                  <span>
+                    {p.phones.map((n) => <a key={n} href={telHref(n)!} className="link-plain block text-ink-2 font-semibold pb-1" aria-label={`Call ${p.name} on ${n}`}>{n}</a>)}
+                    <span className="block text-xs text-muted">{p.name}, {p.role}</span>
+                  </span>
                 </li>
-              )}
+              ))}
               {wa && (
                 <li className="flex gap-3 items-start">
                   <BrandIcon name="whatsapp" className="w-[18px] h-[18px] mt-0.5 flex-shrink-0 text-accent-ink" />
@@ -98,11 +104,14 @@ export default function Footer({ content, about, serviceAreas }: { content: Cont
           <div>
             <h2 className="font-sans text-sm font-extrabold tracking-normal mb-4">Quick links</h2>
             <ul className="text-sm text-ink-2 flex flex-col gap-3">
-              <li><a href="#about" className="link-plain">About</a></li>
-              <li><a href="#services" className="link-plain">Services</a></li>
-              <li><a href="#portfolio" className="link-plain">Portfolio</a></li>
-              <li><a href="#packages" className="link-plain">Packages</a></li>
-              <li><a href="/join-as-crew" className="link-plain">Join as Crew</a></li>
+              <li><Link href="/about" className="link-plain">About Medwin Montage</Link></li>
+              <li><Link href="/about/medwin-levay-e" className="link-plain">Medwin Levay E</Link></li>
+              <li><Link href="/about/vision" className="link-plain">Vision</Link></li>
+              <li><Link href="/services" className="link-plain">Services</Link></li>
+              <li><Link href="/portfolio" className="link-plain">Portfolio</Link></li>
+              <li><Link href="/#packages" className="link-plain">Packages</Link></li>
+              <li><Link href="/contact" className="link-plain">Contact</Link></li>
+              <li><Link href="/join-as-crew" className="link-plain">Join as Crew</Link></li>
               <li><a href="/account" className="link-plain">My Account</a></li>
             </ul>
           </div>
@@ -114,6 +123,18 @@ export default function Footer({ content, about, serviceAreas }: { content: Cont
               <li><button type="button" className="link-plain" onClick={() => showPolicy('refund')}>Refund Policy</button></li>
             </ul>
           </div>
+        </div>
+        <div className="border-t border-line py-8 flex flex-col gap-4 text-sm">
+          {([
+            ['Services', services.map((s) => [`/services/${s.slug}`, s.name])],
+            ['Areas', LOCATIONS.map((l) => [`/locations/${l.slug}`, l.name])],
+            ['Industries', INDUSTRIES.map((i) => [`/industries/${i.slug}`, i.name])],
+          ] as [string, [string, string][]][]).map(([title, links]) => (
+            <div key={title} className="sm:flex gap-5">
+              <h2 className="font-sans text-sm font-extrabold tracking-normal sm:w-24 flex-shrink-0 py-1">{title}</h2>
+              <ul className="flex flex-wrap gap-x-5 text-muted">{links.map(([href, label]) => <li key={href}><Link href={href} className="link-plain inline-block py-1">{label}</Link></li>)}</ul>
+            </div>
+          ))}
         </div>
         <div className="border-t border-line pt-6 text-xs text-muted">
           © {new Date().getFullYear()} Medwin Montage. All rights reserved.

@@ -1,20 +1,25 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useModals } from './ModalContext';
 import ThemeToggle from './ThemeToggle';
 import Icon from './Icon';
 import { BRAND_NAME, BRAND_TAGLINE, BRAND_MARK } from '@/lib/brand';
 
 const NAV = [
-  ['Home', 'home'], ['Services', 'services'],
-  ['Portfolio', 'portfolio'], ['Packages', 'packages'], ['Reviews', 'testimonials'], ['Contact', 'contact'],
+  ['Services', '/services'], ['Portfolio', '/portfolio'], ['Packages', '/#packages'], ['Areas', '/locations'], ['About', '/about'], ['Contact', '/contact'],
+] as const;
+const MENU = [
+  ['Home', '/'], ['Services', '/services'], ['Portfolio', '/portfolio'], ['Packages', '/#packages'], ['Industries', '/industries'], ['Areas we serve', '/locations'],
+  ['About Medwin Montage', '/about'], ['About Medwin Levay E', '/about/medwin-levay-e'], ['Vision', '/about/vision'], ['Contact', '/contact'],
 ] as const;
 
 export default function Header({ showOffer, offerLive, logoUrl }: { showOffer: boolean; offerLive: boolean; logoUrl?: string }) {
-  const { openBooking, openAccount, openOffer } = useModals();
+  const { openBook, openAccount, openOffer } = useModals();
+  const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [active, setActive] = useState<string>('home');
   const shellRef = useRef<HTMLDivElement>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -26,17 +31,8 @@ export default function Header({ showOffer, offerLive, logoUrl }: { showOffer: b
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Active link = the section currently crossing the middle of the screen.
-  useEffect(() => {
-    const sections = NAV.map(([, id]) => document.getElementById(id)).filter((el): el is HTMLElement => !!el);
-    if (sections.length === 0 || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(
-      (entries) => { for (const e of entries) if (e.isIntersecting) setActive(e.target.id); },
-      { rootMargin: '-45% 0px -50% 0px' },
-    );
-    sections.forEach((s) => io.observe(s));
-    return () => io.disconnect();
-  }, []);
+  const here = (href: string) => (pathname === href || (href !== '/' && pathname.startsWith(`${href}/`)) ? 'true' as const : undefined);
+  useEffect(() => { setMenuOpen(false); }, [pathname]);
 
   // Mobile menu: close on Escape, on a click/tap outside, and when resized up to desktop.
   useEffect(() => {
@@ -65,18 +61,16 @@ export default function Header({ showOffer, offerLive, logoUrl }: { showOffer: b
     <header className="fixed top-0 inset-x-0 z-40 px-3 pt-3">
       <div ref={shellRef} className={`nav-shell relative max-w-6xl mx-auto ${scrolled || menuOpen ? 'is-scrolled' : ''}`}>
         <div className="flex items-center justify-between gap-4 pl-3.5 pr-2.5 py-2.5">
-          <a href="#home" className="flex items-center gap-2.5 min-w-0" aria-label={`${BRAND_NAME} — ${BRAND_TAGLINE}`}>
+          <Link href="/" className="flex items-center gap-2.5 min-w-0" aria-label={`${BRAND_NAME} — ${BRAND_TAGLINE}`}>
             <img src={logoUrl || BRAND_MARK} alt="" width={40} height={40} className="h-10 w-10 object-contain flex-shrink-0" />
             <span className="min-w-0 leading-none">
               <span className="block font-display font-extrabold text-[15px] tracking-tight whitespace-nowrap">{BRAND_NAME}</span>
               <span className="block mt-1 text-[10.5px] font-semibold text-muted whitespace-nowrap">{BRAND_TAGLINE}</span>
             </span>
-          </a>
+          </Link>
 
           <nav aria-label="Main" className="hidden xl:flex items-center gap-5">
-            {NAV.map(([label, id]) => (
-              <a key={id} href={`#${id}`} className="nav-link" aria-current={active === id ? 'true' : undefined}>{label}</a>
-            ))}
+            {NAV.map(([label, href]) => <Link key={href} href={href} className="nav-link" aria-current={here(href)}>{label}</Link>)}
           </nav>
 
           <div className="flex items-center gap-2 flex-shrink-0">
@@ -90,7 +84,7 @@ export default function Header({ showOffer, offerLive, logoUrl }: { showOffer: b
             <button type="button" onClick={openAccount} aria-label="My account" title="My account" className="icon-btn hidden xl:inline-flex">
               <Icon name="user" />
             </button>
-            <button type="button" onClick={openBooking} className="btn btn-primary hidden sm:inline-flex">Book For Event</button>
+            <button type="button" onClick={() => openBook()} className="btn btn-primary hidden sm:inline-flex">Book Now</button>
             <button
               ref={menuBtnRef}
               type="button"
@@ -108,9 +102,7 @@ export default function Header({ showOffer, offerLive, logoUrl }: { showOffer: b
         <div id="mobile-menu" data-open={menuOpen} className="mobile-menu xl:hidden absolute left-0 right-0 top-full mt-2">
           <div className="card !bg-paper p-2.5 max-h-[calc(100dvh-110px)] overflow-y-auto shadow-lift">
             <nav aria-label="Mobile" className="flex flex-col gap-0.5">
-              {NAV.map(([label, id]) => (
-                <a key={id} href={`#${id}`} onClick={() => setMenuOpen(false)} className="mobile-link" aria-current={active === id ? 'true' : undefined}>{label}</a>
-              ))}
+              {MENU.map(([label, href]) => <Link key={href} href={href} onClick={() => setMenuOpen(false)} className="mobile-link" aria-current={pathname === href ? 'true' : undefined}>{label}</Link>)}
             </nav>
             <div className="my-2 border-t border-line" />
             <div className="flex flex-col gap-0.5">
@@ -120,7 +112,7 @@ export default function Header({ showOffer, offerLive, logoUrl }: { showOffer: b
               <button type="button" onClick={fromMenu(openAccount)} className="mobile-link"><Icon name="user" /> My account</button>
               <ThemeToggle showLabel />
             </div>
-            <button type="button" onClick={fromMenu(openBooking)} className="btn btn-primary btn-cta w-full mt-3">Book For Event</button>
+            <button type="button" onClick={fromMenu(() => openBook())} className="btn btn-primary btn-cta w-full mt-3">Book Now</button>
           </div>
         </div>
       </div>

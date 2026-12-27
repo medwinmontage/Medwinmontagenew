@@ -1,30 +1,36 @@
 import { z } from 'zod';
 import { WORK_STATUSES, QUOTE_STATUSES, CREW_STATUSES, FEEDBACK_STATUSES } from './status';
 import { isSafeExternalUrl, isSafeInternalPath } from './links';
+import { parseVideoUrl } from './media';
+
+// Email is optional on booking forms: most clients book by phone and WhatsApp.
+// An empty string is stored when it is left out (the column does not accept null).
+const optionalEmail = z.string().trim().max(150).email('Please check the email address, or leave it empty.').or(z.literal('')).default('');
+const bookingPhone = z.string().trim().max(20).refine((v) => v.replace(/\D/g, '').length >= 10, 'Please enter a 10-digit phone number.');
 
 export const bookingSchema = z.object({
-  eventType: z.string().min(1),
-  eventDate: z.string().min(1),
-  eventTime: z.string().optional(),
-  location: z.string().min(1),
-  budget: z.string().optional(),
-  notes: z.string().optional(),
-  name: z.string().min(1),
-  phone: z.string().min(6),
-  email: z.string().email(),
+  eventType: z.string().trim().min(1).max(100),
+  eventDate: z.string().trim().min(1).max(30),
+  eventTime: z.string().max(20).optional(),
+  location: z.string().trim().min(1).max(200),
+  budget: z.string().max(100).optional(),
+  notes: z.string().max(2000).optional(),
+  name: z.string().trim().min(1).max(100),
+  phone: bookingPhone,
+  email: optionalEmail,
 });
 
 export const leadSchema = z.object({
   mode: z.enum(['service', 'offer']).default('service'),
-  categories: z.array(z.string()).min(1),
+  categories: z.array(z.string().trim().min(1).max(100)).min(1).max(20),
   itemsJson: z.record(z.array(z.string())).default({}),
   detailsJson: z.record(z.any()).default({}),
-  name: z.string().min(1),
-  phone: z.string().min(6),
-  email: z.string().email(),
-  location: z.string().min(1),
-  company: z.string().optional(),
-  gst: z.string().optional(),
+  name: z.string().trim().min(1).max(100),
+  phone: bookingPhone,
+  email: optionalEmail,
+  location: z.string().trim().min(1).max(200),
+  company: z.string().max(150).optional(),
+  gst: z.string().max(30).optional(),
 });
 
 export const quoteSchema = z.object({
@@ -203,6 +209,23 @@ export const siteContentSchema = z.object({
   refundMode: policyMode, refundText: text(20000), refundUrl: urlOrEmpty,
   bookOfferEnabled: z.boolean(), themeMode: z.enum(['light', 'dark', 'system']),
 }).partial();
+
+/** One portfolio item, saved from Admin → Portfolio. */
+export const portfolioSchema = z.object({
+  title: text(120).min(1, 'Add a title.'),
+  category: text(60).min(1, 'Add a category, for example Weddings.'),
+  tag: text(60).default(''),
+  client: text(120).default(''),
+  completedAt: text(40).default(''),
+  videoUrl: text(1000).refine((v) => v === '' || !!parseVideoUrl(v), 'Upload a video, or paste a YouTube or Vimeo link.').default(''),
+  thumbnailUrl: text(1000).refine((v) => v === '' || v.startsWith('/uploads/') || isSafeExternalUrl(v), 'That cover picture address is not valid.').default(''),
+  enabled: z.boolean().default(true),
+}).strict();
+export const portfolioPatchSchema = z.object({
+  title: text(120).min(1, 'Add a title.'), category: text(60).min(1, 'Add a category, for example Weddings.'), tag: text(60), client: text(120), completedAt: text(40),
+  videoUrl: portfolioSchema.shape.videoUrl.removeDefault(), thumbnailUrl: portfolioSchema.shape.thumbnailUrl.removeDefault(),
+  enabled: z.boolean(), order: z.number().int().min(0).max(100000),
+}).partial().strict();
 
 export const offerSchema = z.object({
   enabled: z.boolean(), text: text(300), url: urlOrEmpty, endAt: z.string().datetime({ offset: true }).transform((v) => new Date(v)),

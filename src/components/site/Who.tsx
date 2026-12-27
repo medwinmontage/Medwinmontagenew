@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import Icon from './Icon';
 import Reveal from '@/components/ui/Reveal';
 import { BRAND_NAME, BRAND_TAGLINE, BRAND_MARK } from '@/lib/brand';
 
@@ -20,6 +22,10 @@ export default function Who({ headline, text }: { headline: string; text: string
           <h2 className="h-section mb-6">{headline}</h2>
           <div className="flex flex-col gap-4">
             {paragraphs.map((p, i) => <p key={i} className="lede max-w-[62ch]">{p}</p>)}
+          </div>
+          <div className="flex flex-wrap gap-x-7 gap-y-3 text-sm mt-7">
+            <Link href="/about/medwin-levay-e" className="link-accent">About the founder <Icon name="arrow-up-right" /></Link>
+            <Link href="/about/vision" className="link-accent">His vision <Icon name="arrow-up-right" /></Link>
           </div>
         </Reveal>
       </div>

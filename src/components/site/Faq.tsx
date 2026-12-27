@@ -5,7 +5,7 @@ import Reveal from '@/components/ui/Reveal';
 
 type F = { id: string; question: string; answer: string };
 
-export default function Faq({ items }: { items: F[] }) {
+export default function Faq({ items, title = 'Good to know before you book.' }: { items: F[]; title?: string }) {
   const [open, setOpen] = useState<string | null>(null);
   if (items.length === 0) return null;
 
@@ -14,7 +14,7 @@ export default function Faq({ items }: { items: F[] }) {
       <div className="max-w-3xl mx-auto px-5 sm:px-6">
         <Reveal className="text-center mb-10">
           <div className="eyebrow mb-4">FAQ</div>
-          <h2 className="h-section">Good to know before you book.</h2>
+          <h2 className="h-section">{title}</h2>
         </Reveal>
         <Reveal>
           <div className="flex flex-col gap-3">

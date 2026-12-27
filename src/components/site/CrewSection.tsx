@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import Reveal from '@/components/ui/Reveal';
 import Icon from './Icon';
 
@@ -16,7 +17,7 @@ export default function CrewSection() {
                 <p className="text-[#C6C6C6] text-base md:text-[17px] leading-relaxed max-w-[52ch] mb-7">
                   We work with freelancers on shoots, edits, design, websites and campaigns. Freshers are welcome — tell us what you do and show us something you have made.
                 </p>
-                <a href="/join-as-crew" className="btn btn-primary btn-cta btn-lg">Apply to Join Our Crew <Icon name="arrow-right" /></a>
+                <Link href="/join-as-crew" className="btn btn-primary btn-cta btn-lg">Apply to Join Our Crew <Icon name="arrow-right" /></Link>
               </div>
               <ul className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2.5 text-sm">
                 {ROLES.map((r) => (
