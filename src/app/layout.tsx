@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from 'next';
-import { Bricolage_Grotesque, Manrope } from 'next/font/google';
+import { Poppins, Manrope } from 'next/font/google';
 import { getSeo, baseMetadata } from '@/lib/seo';
 import './globals.css';
 
-const display = Bricolage_Grotesque({ subsets: ['latin'], weight: ['600', '700', '800'], variable: '--font-display', display: 'swap' });
+// Poppins is the lettering in the Medwin Montage logo, so headings match the wordmark.
+const display = Poppins({ subsets: ['latin'], weight: ['600', '700', '800'], variable: '--font-display', display: 'swap' });
 const body = Manrope({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-body', display: 'swap' });
 
 // Site-wide defaults come from Admin → SEO Settings (falls back to built-in
@@ -14,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#050505' },
+    { media: '(prefers-color-scheme: dark)', color: '#000000' },
     { media: '(prefers-color-scheme: light)', color: '#FFFFFF' },
   ],
 };

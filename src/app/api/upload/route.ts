@@ -5,7 +5,7 @@ import { savePublicFile, sniffType, StorageError } from '@/lib/storage';
 const MAX_SIZE = 4 * 1024 * 1024; // 4 MB
 const TYPES: Record<string, string> = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif' };
 
-// Admin-only image upload for banners and the logo.
+// Admin-only image upload for banners, the logo and video cover pictures.
 // Goes to Supabase Storage when it is configured (required on Vercel), or to
 // public/uploads on a local machine. The type is checked from the file's own
 // bytes; SVG is not accepted because it can carry scripts.
@@ -22,7 +22,8 @@ export async function POST(req: NextRequest) {
   const kind = sniffType(buffer);
   if (!kind || !(kind in TYPES)) return NextResponse.json({ error: 'Only JPEG, PNG, WebP or GIF images are allowed' }, { status: 400 });
 
-  const folder = formData?.get('folder') === 'logo' ? 'logo' : 'banners';
+  const asked = formData?.get('folder');
+  const folder = asked === 'logo' || asked === 'posters' ? asked : 'banners';
   try {
     const url = await savePublicFile(buffer, kind, TYPES[kind], folder);
     return NextResponse.json({ url });

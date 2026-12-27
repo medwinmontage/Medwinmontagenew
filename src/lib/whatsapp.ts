@@ -2,7 +2,7 @@
 // Browsers can't silently send WhatsApp messages without the user pressing
 // send themselves, so this opens WhatsApp with the message pre-filled,
 // which is the maximum browser-safe automation possible.
-export const WHATSAPP_NUMBER = '919487897160';
+export const WHATSAPP_NUMBER = '916379280440';
 
 /** `number` is the one set in Admin → Site Settings; the constant above is only the fallback. */
 export function openWhatsApp(message: string, number?: string | null) {
@@ -11,35 +11,24 @@ export function openWhatsApp(message: string, number?: string | null) {
   window.open(url, '_blank', 'noopener');
 }
 
+/** One "Label: value" line per answer. Questions left empty are not mentioned. */
+const lines = (rows: [string, string | undefined][]) => rows.filter(([, v]) => v && v.trim()).map(([k, v]) => `${k}: ${v}`).join('\n');
+
 export function buildEventWhatsAppMessage(b: {
   eventType: string; eventDate: string; eventTime?: string; location: string;
   budget?: string; notes?: string; name: string; phone: string; email?: string; ref: string;
 }) {
-  return [
-    `Event type - ${b.eventType}`,
-    `Preferred date - ${b.eventDate}`,
-    `Preferred time - ${b.eventTime || 'Not specified'}`,
-    `Location - ${b.location}`,
-    `Budget - ${b.budget || 'Not specified'}`,
-    `Additional notes - ${b.notes || 'null'}`,
-    `Name - ${b.name}`,
-    `Phone - ${b.phone}`,
-    `Email - ${b.email || 'null'}`,
-    `Reference Id - ${b.ref}`,
-  ].join('\n');
+  return `Hi Medwin Montage, I want to book an event.\n\n${lines([
+    ['Event', b.eventType], ['Date', b.eventDate], ['Time', b.eventTime], ['Place', b.location], ['Budget', b.budget],
+    ['Notes', b.notes], ['Name', b.name], ['Phone', b.phone], ['Email', b.email], ['Reference', b.ref],
+  ])}`;
 }
 
 export function buildServiceWhatsAppMessage(contact: {
-  name: string; phone: string; email?: string; location: string; company?: string; gst?: string;
+  name: string; phone: string; email?: string; location: string; company?: string; gst?: string; notes?: string;
 }, categories: string[], ref: string) {
-  return [
-    `Services Selected - ${categories.join(', ')}`,
-    `Full name - ${contact.name}`,
-    `Phone - ${contact.phone}`,
-    `Email - ${contact.email || 'null'}`,
-    `Location - ${contact.location}`,
-    `Company name - ${contact.company || 'null'}`,
-    `GST number - ${contact.gst || 'null'}`,
-    `Reference Id - ${ref}`,
-  ].join('\n');
+  return `Hi Medwin Montage, I need your help with a project.\n\n${lines([
+    ['Services', categories.join(', ')], ['Name', contact.name], ['Phone', contact.phone], ['Email', contact.email], ['Place', contact.location],
+    ['Company', contact.company], ['GST', contact.gst], ['Notes', contact.notes], ['Reference', ref],
+  ])}`;
 }

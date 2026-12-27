@@ -19,10 +19,12 @@ end $$;
 
 -- 2) Storage buckets.
 --    public-media  : banner images and the logo (anyone can view; only the server can upload)
+--    portfolio-videos : videos uploaded in Admin -> Portfolio (anyone can view; 50 MB per file)
 --    private-files : resumes (nobody can view; the server hands admins a 60-second signed link)
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values
   ('public-media', 'public-media', true, 4194304, array['image/png', 'image/jpeg', 'image/webp', 'image/gif']),
+  ('portfolio-videos', 'portfolio-videos', true, 52428800, array['video/mp4', 'video/webm', 'video/quicktime']),
   ('private-files', 'private-files', false, 5242880, array['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
 on conflict (id) do update
   set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;

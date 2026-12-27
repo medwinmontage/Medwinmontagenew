@@ -14,7 +14,7 @@ type Offer = { enabled: boolean; text: string; url: string; endAt: string } | nu
  * what appears inside it — nothing about the offer data or its API has changed.
  */
 export default function OfferModal({ offer, bookOfferEnabled }: { offer: Offer; bookOfferEnabled: boolean }) {
-  const { state, closeOffer, openWizard } = useModals();
+  const { state, closeOffer, openWaitlist } = useModals();
   const [left, setLeft] = useState<{ d: number; h: number; m: number; s: number } | null>(null);
   const open = state.offer;
   const endAt = offer?.enabled ? offer.endAt : null;
@@ -37,7 +37,7 @@ export default function OfferModal({ offer, bookOfferEnabled }: { offer: Offer; 
 
   function claim() {
     if (offer?.url) { window.open(offer.url, '_blank', 'noopener'); closeOffer(); }
-    else openWizard(undefined, 'offer');
+    else openWaitlist();
   }
 
   return (
@@ -67,7 +67,7 @@ export default function OfferModal({ offer, bookOfferEnabled }: { offer: Offer; 
             </button>
           )}
           {bookOfferEnabled && (!live || !!offer?.url) && (
-            <button type="button" onClick={() => openWizard(undefined, 'offer')} className={`btn flex-1 ${live ? 'btn-secondary' : 'btn-primary'}`}>
+            <button type="button" onClick={() => openWaitlist()} className={`btn flex-1 ${live ? 'btn-secondary' : 'btn-primary'}`}>
               Book offer
             </button>
           )}

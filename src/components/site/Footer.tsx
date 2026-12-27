@@ -1,14 +1,16 @@
 'use client';
 import { useState } from 'react';
+import Link from 'next/link';
 import PolicyModal from './PolicyModal';
-import Icon from './Icon';
 import BrandIcon, { BrandName } from './BrandIcon';
-import { telHref, whatsappHref } from '@/lib/links';
-import { BRAND_NAME, BRAND_TAGLINE, BRAND_MARK } from '@/lib/brand';
+import { telHref } from '@/lib/links';
+import { TEAM } from '@/lib/team';
+import { BRAND_NAME, BRAND_TAGLINE, LOCKUP_DARK, LOCKUP_LIGHT } from '@/lib/brand';
+import { LOCATIONS } from '@/content/locations';
+import { INDUSTRIES } from '@/content/industries';
 
 type Content = {
-  whatsappNumber?: string; logoUrl?: string;
-  contactAddress: string; contactPhone: string; contactEmail: string; contactHours: string;
+  contactAddress: string; contactEmail: string; contactHours: string;
   socialInstagram: string; socialFacebook: string; socialYoutube: string; socialLinkedin: string; socialTwitter: string;
   privacyMode: string; privacyText: string; privacyUrl: string;
   termsMode: string; termsText: string; termsUrl: string;
@@ -16,17 +18,25 @@ type Content = {
 };
 type PolicyKey = 'privacy' | 'terms' | 'refund';
 
-export default function Footer({ content, about, serviceAreas }: { content: Content; about?: string; serviceAreas?: string[] }) {
+function Column({ title, links }: { title: string; links: [string, string][] }) {
+  return (
+    <div>
+      <h2 className="font-sans text-[15px] font-bold tracking-normal mb-3">{title}</h2>
+      <ul className="text-[15px] text-ink-2">
+        {links.map(([href, label]) => <li key={href}><Link href={href} className="link-plain inline-block py-1.5">{label}</Link></li>)}
+      </ul>
+    </div>
+  );
+}
+
+export default function Footer({ content, about, services }: { content: Content; about?: string; services: { slug: string; name: string }[] }) {
   const [policy, setPolicy] = useState<PolicyKey | null>(null);
-  // Only platforms with a link are shown, each with its real logo.
+  // Only platforms with a link are shown.
   const social = ([
     ['instagram', 'Instagram', content.socialInstagram], ['facebook', 'Facebook', content.socialFacebook], ['youtube', 'YouTube', content.socialYoutube],
     ['linkedin', 'LinkedIn', content.socialLinkedin], ['x', 'X (Twitter)', content.socialTwitter],
   ] as [BrandName, string, string][]).filter(([, , url]) => /^https?:\/\//i.test(url || ''));
-  const tel = telHref(content.contactPhone);
-  const wa = whatsappHref(content.whatsappNumber);
 
-  // A policy set to "link external URL" opens that link; otherwise its text opens in a dialog.
   function showPolicy(key: PolicyKey) {
     const url = content[`${key}Url`];
     if (content[`${key}Mode`] === 'url' && url) window.open(url, '_blank', 'noopener');
@@ -34,89 +44,52 @@ export default function Footer({ content, about, serviceAreas }: { content: Cont
   }
 
   return (
-    <footer id="contact" className="relative bg-paper-2 pt-20 pb-8">
-      <hr className="divider absolute top-0 inset-x-0" />
-      <div className="container-x">
-        <div className="grid sm:grid-cols-2 lg:grid-cols-[1.4fr_1.2fr_.8fr_.9fr] gap-10 mb-14">
+    <footer className="bg-paper-2">
+      <div className="stripes h-3" aria-hidden />
+      <div className="container-x pt-14 pb-10">
+        <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-12">
           <div>
-            <div className="flex items-center gap-2.5 mb-4">
-              <img src={content.logoUrl || BRAND_MARK} alt="" width={44} height={44} className="h-11 w-11 object-contain" />
-              <span className="leading-none">
-                <span className="block font-display font-extrabold text-lg tracking-tight">{BRAND_NAME}</span>
-                <span className="block mt-1.5 text-xs font-semibold text-muted">{BRAND_TAGLINE}</span>
-              </span>
-            </div>
-            <p className="text-sm text-muted max-w-[300px]">{about || 'Video editing, videography, photography, AI content, design, websites and digital marketing — from one freelance team.'}</p>
-            {serviceAreas && serviceAreas.length > 0 && <p className="text-xs text-muted max-w-[300px] mt-3">Serving {serviceAreas.join(', ')}.</p>}
+            <img src={LOCKUP_DARK} alt={`${BRAND_NAME}, ${BRAND_TAGLINE}`} width={900} height={425} loading="lazy" className="on-dark-only w-60 h-auto" />
+            <img src={LOCKUP_LIGHT} alt={`${BRAND_NAME}, ${BRAND_TAGLINE}`} width={900} height={425} loading="lazy" className="on-light-only w-60 h-auto" />
+            <p className="text-[15px] text-ink-2 max-w-[38ch] mt-6">{about || 'Videos, design, websites and digital marketing from one freelance team in Thanjavur.'}</p>
+            <address className="not-italic text-[15px] text-ink-2 mt-5 flex flex-col gap-1">
+              {content.contactAddress && <span>{content.contactAddress}</span>}
+              {content.contactHours && <span>{content.contactHours}</span>}
+              {content.contactEmail && <a href={`mailto:${content.contactEmail}`} className="link-plain font-semibold break-all py-1">{content.contactEmail}</a>}
+            </address>
             {social.length > 0 && (
               <ul className="flex flex-wrap gap-2 mt-5" aria-label="Social media">
                 {social.map(([icon, name, url]) => (
-                  <li key={icon}>
-                    <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Medwin Montage on ${name} (opens in a new tab)`} title={name} className="icon-btn social-btn !rounded-full">
-                      <BrandIcon name={icon} />
-                    </a>
-                  </li>
+                  <li key={icon}><a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Medwin Montage on ${name}`} title={name} className="icon-btn !w-11 !h-11"><BrandIcon name={icon} /></a></li>
                 ))}
               </ul>
             )}
           </div>
           <div>
-            <h2 className="font-sans text-sm font-extrabold tracking-normal mb-4">Get in touch</h2>
-            <ul className="text-sm flex flex-col gap-3.5">
-              {content.contactAddress && (
-                <li className="flex gap-3 items-start">
-                  <Icon name="pin" className="w-[18px] h-[18px] mt-0.5 flex-shrink-0 text-accent-ink" />
-                  <address className="not-italic text-ink-2 break-words min-w-0">{content.contactAddress}</address>
+            <ul className="grid sm:grid-cols-3 gap-6 pb-10 mb-10 border-b border-line-strong">
+              {TEAM.map((p) => (
+                <li key={p.name}>
+                  <p className="font-bold text-[15px]">{p.name}</p>
+                  <p className="text-sm text-muted">{p.role}</p>
+                  {p.phones.map((n) => <a key={n} href={telHref(n)!} className="link-plain block font-semibold tabular-nums py-1.5" aria-label={`Call ${p.name} on ${n}`}>{n}</a>)}
                 </li>
-              )}
-              {content.contactPhone && (
-                <li className="flex gap-3 items-start">
-                  <Icon name="phone" className="w-[18px] h-[18px] mt-0.5 flex-shrink-0 text-accent-ink" />
-                  {tel ? <a href={tel} className="link-plain text-ink-2 font-semibold" aria-label={`Call Medwin Montage on ${content.contactPhone}`}>{content.contactPhone}</a> : <span className="text-ink-2">{content.contactPhone}</span>}
-                </li>
-              )}
-              {wa && (
-                <li className="flex gap-3 items-start">
-                  <BrandIcon name="whatsapp" className="w-[18px] h-[18px] mt-0.5 flex-shrink-0 text-accent-ink" />
-                  <a href={wa} target="_blank" rel="noopener noreferrer" className="link-plain text-ink-2 font-semibold" aria-label="Contact Medwin Montage on WhatsApp">WhatsApp {content.whatsappNumber}</a>
-                </li>
-              )}
-              {content.contactEmail && (
-                <li className="flex gap-3 items-start">
-                  <Icon name="mail" className="w-[18px] h-[18px] mt-0.5 flex-shrink-0 text-accent-ink" />
-                  <a href={`mailto:${content.contactEmail}`} className="link-plain text-ink-2 break-all min-w-0">{content.contactEmail}</a>
-                </li>
-              )}
-              {content.contactHours && (
-                <li className="flex gap-3 items-start">
-                  <Icon name="clock" className="w-[18px] h-[18px] mt-0.5 flex-shrink-0 text-accent-ink" />
-                  <span className="text-ink-2">{content.contactHours}</span>
-                </li>
-              )}
+              ))}
             </ul>
-          </div>
-          <div>
-            <h2 className="font-sans text-sm font-extrabold tracking-normal mb-4">Quick links</h2>
-            <ul className="text-sm text-ink-2 flex flex-col gap-3">
-              <li><a href="#about" className="link-plain">About</a></li>
-              <li><a href="#services" className="link-plain">Services</a></li>
-              <li><a href="#portfolio" className="link-plain">Portfolio</a></li>
-              <li><a href="#packages" className="link-plain">Packages</a></li>
-              <li><a href="/join-as-crew" className="link-plain">Join as Crew</a></li>
-              <li><a href="/account" className="link-plain">My Account</a></li>
-            </ul>
-          </div>
-          <div>
-            <h2 className="font-sans text-sm font-extrabold tracking-normal mb-4">Legal</h2>
-            <ul className="text-sm text-ink-2 flex flex-col gap-3 items-start">
-              <li><button type="button" className="link-plain" onClick={() => showPolicy('privacy')}>Privacy Policy</button></li>
-              <li><button type="button" className="link-plain" onClick={() => showPolicy('terms')}>Terms &amp; Conditions</button></li>
-              <li><button type="button" className="link-plain" onClick={() => showPolicy('refund')}>Refund Policy</button></li>
-            </ul>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-8">
+              <Column title="Services" links={services.map((s) => [`/services/${s.slug}`, s.name])} />
+              <Column title="Areas" links={LOCATIONS.map((l) => [`/locations/${l.slug}`, l.name])} />
+              <Column title="Industries" links={INDUSTRIES.map((i) => [`/industries/${i.slug}`, i.name])} />
+              <Column title="Company" links={[['/about', 'About us'], ['/about/medwin-levay-e', 'Founder'], ['/about/vision', 'Our vision'], ['/portfolio', 'Our work'], ['/#packages', 'Packages'], ['/join-as-crew', 'Join our crew'], ['/account', 'My account'], ['/contact', 'Contact']]} />
+            </div>
           </div>
         </div>
-        <div className="border-t border-line pt-6 text-xs text-muted">
-          © {new Date().getFullYear()} Medwin Montage. All rights reserved.
+        <div className="mt-12 pt-6 border-t border-line flex flex-wrap justify-between gap-x-8 gap-y-2 text-sm text-muted">
+          <span>© {new Date().getFullYear()} Medwin Montage</span>
+          <span className="flex flex-wrap gap-x-6">
+            {([['privacy', 'Privacy policy'], ['terms', 'Terms and conditions'], ['refund', 'Refund policy']] as const).map(([k, label]) => (
+              <button key={k} type="button" className="link-plain py-1" onClick={() => showPolicy(k)}>{label}</button>
+            ))}
+          </span>
         </div>
       </div>
       <PolicyModal policyKey={policy} content={content} onClose={() => setPolicy(null)} />

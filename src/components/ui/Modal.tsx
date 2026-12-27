@@ -1,8 +1,9 @@
 'use client';
 import { ReactNode, useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import Icon from '@/components/site/Icon';
 
-const SIZES = { sm: 'sm:max-w-md', md: 'sm:max-w-lg', lg: 'sm:max-w-xl' } as const;
+const SIZES = { sm: 'sm:max-w-md', md: 'sm:max-w-lg', lg: 'sm:max-w-xl', xl: 'sm:max-w-4xl' } as const;
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
@@ -46,9 +47,10 @@ export default function Modal({ open, onClose, title, size = 'md', children }: {
     };
   }, [open]);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
-  return (
+  // Drawn at the end of <body>, so an animated page around it can never put it underneath the phone bar.
+  return createPortal(
     <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className={`modal-panel ${SIZES[size]}`}>
         <div className="flex justify-between items-center gap-4 px-5 sm:px-6 py-4 border-b border-line">
@@ -59,6 +61,7 @@ export default function Modal({ open, onClose, title, size = 'md', children }: {
         </div>
         <div className="p-5 sm:p-6 overflow-y-auto overscroll-contain">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

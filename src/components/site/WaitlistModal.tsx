@@ -8,8 +8,9 @@ import { openWhatsApp, buildServiceWhatsAppMessage } from '@/lib/whatsapp';
 
 type Service = { id: string; icon: string; title: string; desc: string; items: string[] };
 
-export default function WizardModal({ services, whatsappNumber }: { services: Service[]; whatsappNumber?: string }) {
-  const { state, closeWizard } = useModals();
+/** Joins the waitlist for an offer (opened from the offer dialog). Ordinary bookings use BookModal. */
+export default function WaitlistModal({ services, whatsappNumber }: { services: Service[]; whatsappNumber?: string }) {
+  const { state, closeWaitlist } = useModals();
   const [step, setStep] = useState(1);
   const [categories, setCategories] = useState<string[]>([]);
   const [contact, setContact] = useState({ name: '', phone: '', email: '', location: '', company: '', gst: '' });
@@ -19,13 +20,12 @@ export default function WizardModal({ services, whatsappNumber }: { services: Se
   const [lastMessage, setLastMessage] = useState('');
 
   useEffect(() => {
-    if (state.wizard) {
-      if (state.wizardPreset) { setCategories([state.wizardPreset]); setStep(2); }
-      else { setCategories([]); setStep(1); }
+    if (state.waitlist) {
+      setCategories([]); setStep(1);
       setContact({ name: '', phone: '', email: '', location: '', company: '', gst: '' });
       setResult(null); setError('');
     }
-  }, [state.wizard, state.wizardPreset]);
+  }, [state.waitlist]);
 
   function toggleCategory(id: string) {
     setCategories((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
@@ -35,14 +35,14 @@ export default function WizardModal({ services, whatsappNumber }: { services: Se
     setError('');
     if (step === 1 && categories.length === 0) { setError('Pick at least one category to continue'); return; }
     if (step === 2) {
-      if (!contact.name || !contact.phone || !contact.email || !contact.location) { setError('Please fill all required fields'); return; }
+      if (!contact.name || !contact.phone || !contact.location) { setError('Please fill all required fields'); return; }
       if (loading) return;
       setLoading(true);
       const categoryNames = categories.map((id) => services.find((s) => s.id === id)?.title || id);
       const res = await fetch('/api/leads', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          mode: state.wizardMode,
+          mode: 'offer',
           categories: categoryNames,
           itemsJson: {}, detailsJson: {}, ...contact,
         }),
@@ -59,20 +59,20 @@ export default function WizardModal({ services, whatsappNumber }: { services: Se
     setStep((s) => s + 1);
   }
   function back() { if (step > 1) setStep((s) => s - 1); }
-  function close() { closeWizard(); }
+  function close() { closeWaitlist(); }
 
   const activeServices = services; // categories are chosen from all active services in step 1
 
   const title = result
-    ? (state.wizardMode === 'offer' ? "You're on the waitlist" : 'Request submitted')
+    ? "You're on the waitlist"
     : ['Select your service', 'Contact details'][step - 1];
 
   return (
-    <Modal open={state.wizard} onClose={close} title={title} size="lg">
+    <Modal open={state.waitlist} onClose={close} title={title} size="lg">
       {result ? (
         <div className="text-center py-3">
           <SuccessMark />
-          <h4 className="font-display font-bold text-2xl mb-2">{state.wizardMode === 'offer' ? "You're on the waitlist" : 'Request received'}</h4>
+          <h4 className="font-display font-bold text-2xl mb-2">You&rsquo;re on the waitlist</h4>
           <p className="text-sm text-muted mb-4">
             {result.message || "We'll review your selections and send a quotation shortly."}
           </p>
@@ -113,7 +113,7 @@ export default function WizardModal({ services, whatsappNumber }: { services: Se
                 <Field label="Full name *"><input className="input" autoComplete="name" value={contact.name} onChange={(e) => setContact((c) => ({ ...c, name: e.target.value }))} /></Field>
                 <Field label="Phone *"><input type="tel" className="input" autoComplete="tel" value={contact.phone} onChange={(e) => setContact((c) => ({ ...c, phone: e.target.value }))} /></Field>
               </div>
-              <Field label="Email *"><input type="email" className="input" autoComplete="email" value={contact.email} onChange={(e) => setContact((c) => ({ ...c, email: e.target.value }))} /></Field>
+              <Field label="Email (optional)"><input type="email" className="input" autoComplete="email" value={contact.email} onChange={(e) => setContact((c) => ({ ...c, email: e.target.value }))} /></Field>
               <Field label="Location *"><input className="input" value={contact.location} onChange={(e) => setContact((c) => ({ ...c, location: e.target.value }))} /></Field>
               <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-4">
                 <Field label="Company (optional)"><input className="input" autoComplete="organization" value={contact.company} onChange={(e) => setContact((c) => ({ ...c, company: e.target.value }))} /></Field>

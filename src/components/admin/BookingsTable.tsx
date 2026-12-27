@@ -50,9 +50,9 @@ export default function BookingsTable({ rows, empty = 'No bookings yet.' }: { ro
             {rows.map((r) => (
               <tr key={r.id}>
                 <td className="font-bold whitespace-nowrap">{r.ref}</td>
-                <td>{r.name}<br /><span className="text-xs text-muted">{r.phone}<br />{r.email}</span></td>
+                <td>{r.name}<br /><span className="text-xs text-muted">{r.phone}{r.email && <><br />{r.email}</>}</span></td>
                 <td><span className="badge">{r.bookingType}</span></td>
-                <td>{r.serviceOrEvent}<br /><span className="text-xs text-muted">{[r.date && `${r.date} ${r.time}`.trim(), r.location].filter(Boolean).join(' · ')}</span></td>
+                <td>{r.serviceOrEvent}<br /><span className="text-xs text-muted">{[r.date && `${r.date} ${r.time}`.trim(), r.location].filter(Boolean).join(' · ')}</span>{r.details && <span className="block text-xs mt-1 max-w-[260px] break-words">{r.details}</span>}</td>
                 <td>
                   <select disabled={busy === r.id} value={r.status} onChange={(e) => patch(r, { status: e.target.value })} aria-label={`Status for ${r.ref} (${r.name})`} className="input !w-auto !py-1.5 !px-2.5 !text-xs">
                     {WORK_STATUSES.map((s) => <option key={s}>{s}</option>)}

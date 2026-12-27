@@ -1,45 +1,35 @@
 'use client';
-import { createContext, useContext, useState, ReactNode } from 'react';
+import { createContext, useContext, useMemo, useState, ReactNode } from 'react';
 
-type ModalState = { booking: boolean; wizard: boolean; wizardPreset?: string; wizardMode: 'service' | 'offer'; quote: boolean; account: boolean; offer: boolean };
+/** What the booking form already knows when it opens, e.g. from a Coimbatore page or the SEO page. */
+export type BookPreset = { mode?: 'event' | 'service'; eventType?: string; service?: string; place?: string };
+type ModalState = { book: BookPreset | null; waitlist: boolean; quote: boolean; account: boolean; offer: boolean };
 type ModalApi = {
   state: ModalState;
-  openBooking: () => void;
-  closeBooking: () => void;
-  openWizard: (preset?: string, mode?: 'service' | 'offer') => void;
-  closeWizard: () => void;
-  openQuote: () => void;
-  closeQuote: () => void;
-  openAccount: () => void;
-  closeAccount: () => void;
-  openOffer: () => void;
-  closeOffer: () => void;
+  openBook: (preset?: BookPreset) => void; closeBook: () => void;
+  openWaitlist: () => void; closeWaitlist: () => void;
+  openQuote: () => void; closeQuote: () => void;
+  openAccount: () => void; closeAccount: () => void;
+  openOffer: () => void; closeOffer: () => void;
 };
 
 const Ctx = createContext<ModalApi | null>(null);
 
 export function ModalProvider({ children }: { children: ReactNode }) {
-  // Everything starts closed — including the offer, which only opens when a visitor asks for it.
-  const [state, setState] = useState<ModalState>({ booking: false, wizard: false, wizardMode: 'service', quote: false, account: false, offer: false });
-  return (
-    <Ctx.Provider
-      value={{
-        state,
-        openBooking: () => setState((s) => ({ ...s, booking: true })),
-        closeBooking: () => setState((s) => ({ ...s, booking: false })),
-        openWizard: (preset, mode) => setState((s) => ({ ...s, offer: false, wizard: true, wizardPreset: preset, wizardMode: mode || 'service' })),
-        closeWizard: () => setState((s) => ({ ...s, wizard: false, wizardPreset: undefined })),
-        openQuote: () => setState((s) => ({ ...s, quote: true })),
-        closeQuote: () => setState((s) => ({ ...s, quote: false })),
-        openAccount: () => setState((s) => ({ ...s, account: true })),
-        closeAccount: () => setState((s) => ({ ...s, account: false })),
-        openOffer: () => setState((s) => ({ ...s, offer: true })),
-        closeOffer: () => setState((s) => ({ ...s, offer: false })),
-      }}
-    >
-      {children}
-    </Ctx.Provider>
-  );
+  // Everything starts closed, including the offer, which only opens when a visitor asks for it.
+  const [state, setState] = useState<ModalState>({ book: null, waitlist: false, quote: false, account: false, offer: false });
+  const api = useMemo(() => {
+    const set = (patch: Partial<ModalState>) => () => setState((s) => ({ ...s, ...patch }));
+    return {
+      openBook: (preset?: BookPreset) => setState((s) => ({ ...s, offer: false, book: preset ?? {} })), closeBook: set({ book: null }),
+      openWaitlist: set({ offer: false, waitlist: true }), closeWaitlist: set({ waitlist: false }),
+      openQuote: set({ quote: true }), closeQuote: set({ quote: false }),
+      openAccount: set({ account: true }), closeAccount: set({ account: false }),
+      openOffer: set({ offer: true }), closeOffer: set({ offer: false }),
+    };
+  }, []);
+  const value = useMemo(() => ({ state, ...api }), [state, api]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
 export function useModals() {

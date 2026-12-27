@@ -1,129 +1,88 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useModals } from './ModalContext';
 import ThemeToggle from './ThemeToggle';
 import Icon from './Icon';
-import { BRAND_NAME, BRAND_TAGLINE, BRAND_MARK } from '@/lib/brand';
+import Mark from './Mark';
+import { BRAND_NAME } from '@/lib/brand';
+import { telHref } from '@/lib/links';
 
-const NAV = [
-  ['Home', 'home'], ['Services', 'services'],
-  ['Portfolio', 'portfolio'], ['Packages', 'packages'], ['Reviews', 'testimonials'], ['Contact', 'contact'],
+const NAV = [['/services', 'Services'], ['/portfolio', 'Work'], ['/industries', 'Industries'], ['/locations', 'Areas'], ['/about', 'About'], ['/contact', 'Contact']] as const;
+const MENU = [
+  ['/services', 'Services'], ['/portfolio', 'Our work'], ['/#packages', 'Packages'], ['/industries', 'Industries'], ['/locations', 'Areas we serve'],
+  ['/about', 'About Medwin Montage'], ['/about/medwin-levay-e', 'About the founder'], ['/about/vision', 'Our vision'], ['/contact', 'Contact'],
 ] as const;
 
-export default function Header({ showOffer, offerLive, logoUrl }: { showOffer: boolean; offerLive: boolean; logoUrl?: string }) {
-  const { openBooking, openAccount, openOffer } = useModals();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const [active, setActive] = useState<string>('home');
-  const shellRef = useRef<HTMLDivElement>(null);
-  const menuBtnRef = useRef<HTMLButtonElement>(null);
+export default function Header({ showOffer, logoUrl, phone }: { showOffer: boolean; logoUrl?: string; phone: string }) {
+  const { openBook, openAccount, openOffer } = useModals();
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const here = (href: string) => (pathname === href || pathname.startsWith(`${href}/`) ? 'page' : undefined);
 
-  // More solid + elevated once the page has moved.
+  useEffect(() => { setOpen(false); }, [pathname]);
+  // The menu covers the page on phones: lock the page behind it, close on Escape, keep Tab inside the header and menu.
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  // Active link = the section currently crossing the middle of the screen.
-  useEffect(() => {
-    const sections = NAV.map(([, id]) => document.getElementById(id)).filter((el): el is HTMLElement => !!el);
-    if (sections.length === 0 || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(
-      (entries) => { for (const e of entries) if (e.isIntersecting) setActive(e.target.id); },
-      { rootMargin: '-45% 0px -50% 0px' },
-    );
-    sections.forEach((s) => io.observe(s));
-    return () => io.disconnect();
-  }, []);
-
-  // Mobile menu: close on Escape, on a click/tap outside, and when resized up to desktop.
-  useEffect(() => {
-    if (!menuOpen) return;
+    if (!open) return;
+    const before = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') { setMenuOpen(false); menuBtnRef.current?.focus(); }
+      if (e.key === 'Escape') { setOpen(false); button.current?.focus(); }
+      if (e.key !== 'Tab' || !menu.current) return;
+      const items = Array.from(menu.current.querySelectorAll<HTMLElement>('a, button'));
+      if (!e.shiftKey && document.activeElement === items[items.length - 1]) { e.preventDefault(); button.current?.focus(); }
+      if (e.shiftKey && document.activeElement === button.current) { e.preventDefault(); items[items.length - 1]?.focus(); }
     }
-    function onPointer(e: PointerEvent) {
-      if (shellRef.current && !shellRef.current.contains(e.target as Node)) setMenuOpen(false);
-    }
-    const mq = window.matchMedia('(min-width: 1280px)');
-    const onResize = () => { if (mq.matches) setMenuOpen(false); };
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('pointerdown', onPointer);
-    mq.addEventListener('change', onResize);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.removeEventListener('pointerdown', onPointer);
-      mq.removeEventListener('change', onResize);
-    };
-  }, [menuOpen]);
-
-  const fromMenu = (fn: () => void) => () => { setMenuOpen(false); fn(); };
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onWide = () => { if (mq.matches) setOpen(false); };
+    document.addEventListener('keydown', onKey); mq.addEventListener('change', onWide);
+    return () => { document.body.style.overflow = before; document.removeEventListener('keydown', onKey); mq.removeEventListener('change', onWide); };
+  }, [open]);
+  const then = (fn: () => void) => () => { setOpen(false); fn(); };
 
   return (
-    <header className="fixed top-0 inset-x-0 z-40 px-3 pt-3">
-      <div ref={shellRef} className={`nav-shell relative max-w-6xl mx-auto ${scrolled || menuOpen ? 'is-scrolled' : ''}`}>
-        <div className="flex items-center justify-between gap-4 pl-3.5 pr-2.5 py-2.5">
-          <a href="#home" className="flex items-center gap-2.5 min-w-0" aria-label={`${BRAND_NAME} — ${BRAND_TAGLINE}`}>
-            <img src={logoUrl || BRAND_MARK} alt="" width={40} height={40} className="h-10 w-10 object-contain flex-shrink-0" />
-            <span className="min-w-0 leading-none">
-              <span className="block font-display font-extrabold text-[15px] tracking-tight whitespace-nowrap">{BRAND_NAME}</span>
-              <span className="block mt-1 text-[10.5px] font-semibold text-muted whitespace-nowrap">{BRAND_TAGLINE}</span>
-            </span>
-          </a>
-
-          <nav aria-label="Main" className="hidden xl:flex items-center gap-5">
-            {NAV.map(([label, id]) => (
-              <a key={id} href={`#${id}`} className="nav-link" aria-current={active === id ? 'true' : undefined}>{label}</a>
-            ))}
+    <>
+      <header className="site-header">
+        <div className="container-x flex items-center justify-between gap-4 h-16">
+          <Link href="/" className="flex items-center gap-2.5" aria-label={`${BRAND_NAME}, home`}>
+            <Mark logoUrl={logoUrl} className="h-9 w-auto" />
+            <span className="font-display font-bold text-[15px] sm:text-base tracking-[-0.01em] whitespace-nowrap">{BRAND_NAME}</span>
+          </Link>
+          <nav aria-label="Main" className="site-nav hidden lg:flex items-center gap-6">
+            {NAV.map(([href, label]) => <Link key={href} href={href} aria-current={here(href)}>{label}</Link>)}
           </nav>
-
-          <div className="flex items-center gap-2 flex-shrink-0">
-            {showOffer && (
-              <button type="button" onClick={openOffer} className="icon-btn hidden xl:inline-flex" aria-label="View current offer" title="Current offer">
-                <Icon name="gift" />
-                {offerLive && <span aria-hidden className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-accent shadow-[0_0_8px_rgb(var(--accent-rgb))]" />}
-              </button>
-            )}
-            <ThemeToggle className="hidden xl:inline-flex" />
-            <button type="button" onClick={openAccount} aria-label="My account" title="My account" className="icon-btn hidden xl:inline-flex">
-              <Icon name="user" />
-            </button>
-            <button type="button" onClick={openBooking} className="btn btn-primary hidden sm:inline-flex">Book For Event</button>
-            <button
-              ref={menuBtnRef}
-              type="button"
-              className="icon-btn xl:hidden"
-              onClick={() => setMenuOpen((v) => !v)}
-              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-              aria-expanded={menuOpen}
-              aria-controls="mobile-menu"
-            >
-              <Icon name={menuOpen ? 'close' : 'menu'} />
+          <div className="flex items-center gap-2">
+            {showOffer && <button type="button" onClick={openOffer} className="icon-btn hidden lg:inline-flex" aria-label="View current offer" title="Current offer"><Icon name="gift" /></button>}
+            <ThemeToggle className="hidden lg:inline-flex" />
+            <button type="button" onClick={openAccount} aria-label="My account" title="My account" className="icon-btn hidden lg:inline-flex"><Icon name="user" /></button>
+            <button type="button" onClick={() => openBook()} className="btn btn-primary hidden sm:inline-flex">Book now</button>
+            <button ref={button} type="button" className="icon-btn !w-11 !h-11 lg:hidden" onClick={() => setOpen((v) => !v)} aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="site-menu">
+              <Icon name={open ? 'close' : 'menu'} />
             </button>
           </div>
         </div>
-
-        <div id="mobile-menu" data-open={menuOpen} className="mobile-menu xl:hidden absolute left-0 right-0 top-full mt-2">
-          <div className="card !bg-paper p-2.5 max-h-[calc(100dvh-110px)] overflow-y-auto shadow-lift">
-            <nav aria-label="Mobile" className="flex flex-col gap-0.5">
-              {NAV.map(([label, id]) => (
-                <a key={id} href={`#${id}`} onClick={() => setMenuOpen(false)} className="mobile-link" aria-current={active === id ? 'true' : undefined}>{label}</a>
+      </header>
+      {open && (
+        <div id="site-menu" ref={menu} className="site-menu lg:hidden">
+          <div className="container-x pt-2 pb-28">
+            <nav aria-label="Menu">
+              {MENU.map(([href, label]) => (
+                <Link key={href} href={href} onClick={() => setOpen(false)} className="big" aria-current={pathname === href ? 'page' : undefined}>{label}<Icon name="arrow-up-right" /></Link>
               ))}
             </nav>
-            <div className="my-2 border-t border-line" />
-            <div className="flex flex-col gap-0.5">
-              {showOffer && (
-                <button type="button" onClick={fromMenu(openOffer)} className="mobile-link"><Icon name="gift" /> Current offer</button>
-              )}
-              <button type="button" onClick={fromMenu(openAccount)} className="mobile-link"><Icon name="user" /> My account</button>
+            <div className="flex flex-col gap-1 mt-5">
+              {showOffer && <button type="button" onClick={then(openOffer)} className="mobile-link"><Icon name="gift" /> Current offer</button>}
+              <button type="button" onClick={then(openAccount)} className="mobile-link"><Icon name="user" /> My account</button>
+              <Link href="/join-as-crew" className="mobile-link"><Icon name="users" /> Join our crew</Link>
               <ThemeToggle showLabel />
+              <a href={telHref(phone) || '/contact'} className="mobile-link"><Icon name="phone" /> {phone}</a>
             </div>
-            <button type="button" onClick={fromMenu(openBooking)} className="btn btn-primary btn-cta w-full mt-3">Book For Event</button>
           </div>
         </div>
-      </div>
-    </header>
+      )}
+    </>
   );
 }
