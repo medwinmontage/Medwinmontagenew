@@ -1,4 +1,5 @@
 'use client';
+import LegalNote from './LegalNote';
 import { useState } from 'react';
 import { useModals } from './ModalContext';
 import Modal from '@/components/ui/Modal';
@@ -50,6 +51,7 @@ export default function QuoteModal() {
           <Field label="WhatsApp Number *"><input type="tel" className="input" value={form.whatsapp} onChange={(e) => update('whatsapp', e.target.value)} /></Field>
           <FormError>{error}</FormError>
           <button type="submit" disabled={loading} className="btn btn-primary btn-cta btn-lg">{loading ? 'Submitting…' : 'Submit Request'}</button>
+          <LegalNote action="sending this" />
         </form>
       )}
     </Modal>

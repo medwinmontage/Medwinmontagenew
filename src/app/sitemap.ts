@@ -3,6 +3,7 @@ import { getSeo, siteBase } from '@/lib/seo';
 import { listServices } from '@/lib/siteData';
 import { LOCATIONS } from '@/content/locations';
 import { INDUSTRIES } from '@/content/industries';
+import { POLICIES } from '@/content/policies';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,5 +22,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page('/locations', 0.7), ...LOCATIONS.map((l) => page(`/locations/${l.slug}`, 0.7)),
     page('/industries', 0.7), ...INDUSTRIES.map((i) => page(`/industries/${i.slug}`, 0.7)),
     page('/about', 0.6), page('/about/medwin-levay-e', 0.6), page('/about/vision', 0.5), page('/join-as-crew', 0.4),
+    ...Object.values(POLICIES).map((p) => page(p.path, 0.2)),
   ];
 }

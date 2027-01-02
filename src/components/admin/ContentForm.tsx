@@ -176,6 +176,7 @@ export default function ContentForm({ initialContent, initialOffer, section }: {
           ) : (
             <input className="input" value={content[`${k}Url` as keyof Content] as string} onChange={(e) => set(`${k}Url` as any, e.target.value)} placeholder="https://..." />
           )}
+          <p className="text-xs text-muted mt-2">The website already has a full policy. Text typed here replaces it. Start a heading with “## ” and a list item with “- ”. To use the built-in policy again, clear the box.</p>
           <button type="button" onClick={saveContent} className="btn btn-primary mt-3 w-fit">Save changes</button>
         </Card>
       ))}

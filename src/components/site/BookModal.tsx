@@ -1,4 +1,5 @@
 'use client';
+import LegalNote from './LegalNote';
 import { useMemo, useState } from 'react';
 import { useModals } from './ModalContext';
 import Icon from './Icon';
@@ -211,6 +212,7 @@ export default function BookModal({ eventTypes, services, whatsappNumber }: { ev
               <button type="submit" disabled={loading} className="btn btn-primary flex-1 sm:flex-none sm:min-w-[180px]">{loading ? 'Sending…' : step === last ? 'Send request' : 'Continue'}</button>
             )}
           </div>
+          {step === last && <div className="mt-4"><LegalNote action="sending this" /></div>}
         </form>
       )}
     </Modal>

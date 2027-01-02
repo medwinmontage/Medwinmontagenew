@@ -1,13 +1,11 @@
-'use client';
-import { useState } from 'react';
 import Link from 'next/link';
-import PolicyModal from './PolicyModal';
 import Icon from './Icon';
 import BrandIcon, { BrandName } from './BrandIcon';
 import { telHref, whatsappHref } from '@/lib/links';
 import { TEAM } from '@/lib/team';
 import { LOCATIONS } from '@/content/locations';
 import { INDUSTRIES } from '@/content/industries';
+import { POLICIES, PolicyKey, policyHref } from '@/content/policies';
 import { BRAND_NAME, BRAND_TAGLINE, BRAND_MARK } from '@/lib/brand';
 
 type Content = {
@@ -18,23 +16,14 @@ type Content = {
   termsMode: string; termsText: string; termsUrl: string;
   refundMode: string; refundText: string; refundUrl: string;
 };
-type PolicyKey = 'privacy' | 'terms' | 'refund';
 
 export default function Footer({ content, about, serviceAreas, services }: { content: Content; about?: string; serviceAreas?: string[]; services: { slug: string; name: string }[] }) {
-  const [policy, setPolicy] = useState<PolicyKey | null>(null);
   // Only platforms with a link are shown, each with its real logo.
   const social = ([
     ['instagram', 'Instagram', content.socialInstagram], ['facebook', 'Facebook', content.socialFacebook], ['youtube', 'YouTube', content.socialYoutube],
     ['linkedin', 'LinkedIn', content.socialLinkedin], ['x', 'X (Twitter)', content.socialTwitter],
   ] as [BrandName, string, string][]).filter(([, , url]) => /^https?:\/\//i.test(url || ''));
   const wa = whatsappHref(content.whatsappNumber);
-
-  // A policy set to "link external URL" opens that link; otherwise its text opens in a dialog.
-  function showPolicy(key: PolicyKey) {
-    const url = content[`${key}Url`];
-    if (content[`${key}Mode`] === 'url' && url) window.open(url, '_blank', 'noopener');
-    else setPolicy(key);
-  }
 
   return (
     <footer id="contact" className="relative bg-paper-2 pt-20 pb-8">
@@ -118,9 +107,10 @@ export default function Footer({ content, about, serviceAreas, services }: { con
           <div>
             <h2 className="font-sans text-sm font-extrabold tracking-normal mb-4">Legal</h2>
             <ul className="text-sm text-ink-2 flex flex-col gap-3 items-start">
-              <li><button type="button" className="link-plain" onClick={() => showPolicy('privacy')}>Privacy Policy</button></li>
-              <li><button type="button" className="link-plain" onClick={() => showPolicy('terms')}>Terms &amp; Conditions</button></li>
-              <li><button type="button" className="link-plain" onClick={() => showPolicy('refund')}>Refund Policy</button></li>
+              {(Object.keys(POLICIES) as PolicyKey[]).map((k) => {
+                const href = policyHref(k, content); // an outside address, when one is set in the admin panel
+                return <li key={k}>{href.startsWith('/') ? <Link href={href} className="link-plain">{POLICIES[k].title}</Link> : <a href={href} target="_blank" rel="noopener noreferrer" className="link-plain">{POLICIES[k].title}</a>}</li>;
+              })}
             </ul>
           </div>
         </div>
@@ -140,7 +130,6 @@ export default function Footer({ content, about, serviceAreas, services }: { con
           © {new Date().getFullYear()} Medwin Montage. All rights reserved.
         </div>
       </div>
-      <PolicyModal policyKey={policy} content={content} onClose={() => setPolicy(null)} />
     </footer>
   );
 }

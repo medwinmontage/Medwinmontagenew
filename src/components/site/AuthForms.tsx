@@ -1,4 +1,5 @@
 'use client';
+import LegalNote from './LegalNote';
 import { useEffect, useState } from 'react';
 import { Field, FormError } from '@/components/ui/Field';
 import Icon from './Icon';
@@ -92,6 +93,7 @@ export default function AuthForms({ onAuthed }: { onAuthed: (me: Me) => void }) 
           </div>
           <FormError>{error}</FormError>
           <button type="submit" disabled={loading} className="btn btn-primary btn-lg">{loading ? 'Creating account…' : 'Create Account'}</button>
+          <LegalNote action="creating an account" />
         </form>
       )}
     </>

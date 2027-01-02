@@ -1,4 +1,5 @@
 'use client';
+import LegalNote from './LegalNote';
 import { useEffect, useState } from 'react';
 import { useModals } from './ModalContext';
 import Icon from './Icon';
@@ -126,6 +127,7 @@ export default function WaitlistModal({ services, whatsappNumber }: { services: 
             <button type="button" onClick={back} className={`btn btn-ghost ${step === 1 ? 'invisible' : ''}`}>Back</button>
             <button type="submit" disabled={loading} className="btn btn-primary">{loading ? 'Submitting…' : step === 2 ? 'Submit Request' : 'Continue'}</button>
           </div>
+          {step === 2 && <div className="mt-4"><LegalNote action="sending this" /></div>}
         </form>
       )}
     </Modal>

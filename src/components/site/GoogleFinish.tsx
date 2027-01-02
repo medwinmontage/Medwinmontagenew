@@ -1,4 +1,5 @@
 'use client';
+import LegalNote from './LegalNote';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Field, FormError } from '@/components/ui/Field';
@@ -58,6 +59,7 @@ export default function GoogleFinish() {
             {asked && <CodeInput value={code} onChange={setCode} />}
             <FormError>{error}</FormError>
             <button type="submit" disabled={busy} className="btn btn-primary btn-lg">{busy ? 'Please wait…' : checks && !foreign && !asked ? 'Send code' : 'Create account'}</button>
+            <LegalNote action="creating an account" />
             {asked && <button type="button" disabled={wait > 0 || busy} onClick={send} className="btn btn-ghost">{wait > 0 ? `Send again in ${wait} s` : 'Send the code again'}</button>}
           </form>
         </>

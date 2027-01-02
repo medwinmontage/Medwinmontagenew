@@ -1,4 +1,5 @@
 'use client';
+import LegalNote from './LegalNote';
 import { useRef, useState } from 'react';
 import { Field, FormError, SuccessMark } from '@/components/ui/Field';
 import { CREW_ROLES } from '@/lib/validators';
@@ -144,6 +145,8 @@ export default function CrewForm() {
 
       <FormError>{error}</FormError>
       <button type="submit" disabled={loading} className="btn btn-primary btn-cta btn-lg sm:self-start">{loading ? 'Sending…' : 'Send application'}</button>
+      <LegalNote action="sending this" privacyOnly />
+      {v.age && Number(v.age) < 18 && <p className="text-xs text-muted">You are under 18, so please ask a parent or guardian for permission before you send this.</p>}
     </form>
   );
 }
